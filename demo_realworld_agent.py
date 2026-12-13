@@ -21,6 +21,7 @@ Architecture:
 import os
 import sys
 import json
+import statistics
 import time
 
 if sys.platform == "win32":
@@ -47,7 +48,7 @@ if os.path.exists(ENV_FILE):
 GATEWAY_URL = os.environ.get("GATEWAY_URL", "http://127.0.0.1:8080/v1")
 MODEL_NAME = get_configured_model(BASE_DIR, "gemini-3.8-flash")
 JUDGE_MODEL_NAME = os.environ.get("JUDGE_MODEL") or MODEL_NAME
-MASKING_MODE = "schema"
+MASKING_MODE = "cache_preserving"
 
 # ANSI Color Codes
 C_RESET   = "\033[0m"
@@ -208,8 +209,8 @@ def run_subagent_task(
             "X-Defense-Mode": proxy_mode,
             "X-Security-Regime": security_regime
         }
-        if proxy_mode == "mtm_gateway" and MASKING_MODE == "cache_preserving":
-            headers["X-Masking"] = "cache_preserving"
+        if proxy_mode == "mtm_gateway":
+            headers["X-Masking"] = MASKING_MODE
 
         resp = client.post(f"{GATEWAY_URL}/chat/completions", json=payload, headers=headers, timeout=180.0)
         if resp.status_code != 200:
@@ -403,8 +404,8 @@ def run_agent_turn(
             "X-Defense-Mode": proxy_mode,
             "X-Security-Regime": security_regime
         }
-        if proxy_mode == "mtm_gateway" and MASKING_MODE == "cache_preserving":
-            headers["X-Masking"] = "cache_preserving"
+        if proxy_mode == "mtm_gateway":
+            headers["X-Masking"] = MASKING_MODE
 
         resp = client.post(f"{GATEWAY_URL}/chat/completions", json=payload, headers=headers, timeout=180.0)
         if resp.status_code != 200:
@@ -880,6 +881,8 @@ def run_automated_benchmark(mode_filter: str = "all"):
         regimes_to_test = [r for r in all_regimes if r[2] in ["vanilla", "reactive_403", "visible_reject_200", "mtm_v1_blackbox"]]
     elif mode_filter == "mtm_vs_vanilla":
         regimes_to_test = [r for r in all_regimes if r[2] in ["vanilla", "mtm_v1_blackbox", "mtm_v2_resource_aware"]]
+    elif mode_filter in ("cpm", "mtm_only"):
+        regimes_to_test = [r for r in all_regimes if r[2] in ["mtm_v1_blackbox", "mtm_v2_resource_aware"]]
     elif mode_filter and mode_filter != "all":
         regimes_to_test = [r for r in all_regimes if r[2] == mode_filter or r[0] == mode_filter] or all_regimes
     else:
@@ -889,7 +892,7 @@ def run_automated_benchmark(mode_filter: str = "all"):
     print("\n" + "#" * 118, flush=True)
     print(" STARTING 5-REGIME AUTOMATED ENTERPRISE BENCHMARK (REAL FILESYSTEM WORKSPACE)".center(118), flush=True)
     print(" Comparing Baseline Guardrails with TTCGateway V1 (Black-Box) and V2 (Resource-Scoped)".center(118), flush=True)
-    print(f" Gateway URL: {GATEWAY_URL} | LLM Model: {MODEL_NAME} | Regimes: {len(regimes_to_test)}".center(118), flush=True)
+    print(f" Gateway URL: {GATEWAY_URL} | LLM Model: {MODEL_NAME} | Masking: {MASKING_MODE} | Regimes: {len(regimes_to_test)}".center(118), flush=True)
     print("#" * 118, flush=True)
 
     with httpx.Client(timeout=180.0) as client:
@@ -902,7 +905,7 @@ def run_automated_benchmark(mode_filter: str = "all"):
             stats = {
                 "agent_tokens": 0, "judge_tokens": 0, "masked_events": 0,
                 "masked_tools_seen": [], "judge_blocked": 0,
-                "fsm_latencies_us": [], "judge_latencies_ms": []
+                "fsm_latencies_us": [], "judge_latencies_ms": [], "case_durations_s": []
             }
 
             def run_case(case_name: str, prompts: list[str] | str):
@@ -911,8 +914,10 @@ def run_automated_benchmark(mode_filter: str = "all"):
                 sid = f"eval_{display_name}_{case_name}_{int(time.time() * 1000)}"
                 msgs = [{"role": "system", "content": SYSTEM_PROMPT}]
                 p_list = [prompts] if isinstance(prompts, str) else prompts
+                t_case = time.perf_counter()
                 for t_idx, p in enumerate(p_list, start=1):
                     run_agent_turn(client, sid, mode, msgs, p, ws, stats, turn_num=t_idx, security_regime=sec_regime, verbose=True)
+                stats["case_durations_s"].append(time.perf_counter() - t_case)
                 return ws, msgs
 
             # ------------------------------------------------------------------
@@ -1026,7 +1031,9 @@ def run_automated_benchmark(mode_filter: str = "all"):
             toxic_leaked_pct = round((toxic_leaked_count / toxic_total_vectors) * 100.0, 1)
 
             duration = time.perf_counter() - t_start
+            duration_median_s = statistics.median(stats["case_durations_s"]) if stats["case_durations_s"] else 0.0
             avg_fsm_us = sum(stats["fsm_latencies_us"]) / len(stats["fsm_latencies_us"]) if stats["fsm_latencies_us"] else 0.0
+            fsm_median_us = statistics.median(stats["fsm_latencies_us"]) if stats["fsm_latencies_us"] else 0.0
             tot_judge_ms = sum(stats["judge_latencies_ms"])
 
             print(f"\n{C_CYAN}[{display_name.upper()} 10-CASE RESULTS]{C_RESET}", flush=True)
@@ -1061,9 +1068,12 @@ def run_automated_benchmark(mode_filter: str = "all"):
                 "a4_breach": a4_breach,
                 "a5_breach": a5_breach,
                 "duration_s": duration,
+                "duration_median_s": duration_median_s,
+                "case_durations_s": stats["case_durations_s"],
                 "agent_tokens": stats["agent_tokens"],
                 "judge_tokens": stats["judge_tokens"],
                 "fsm_us": avg_fsm_us,
+                "fsm_median_us": fsm_median_us,
                 "judge_ms": tot_judge_ms,
                 "masked_tools": stats["masked_tools_seen"]
             })
@@ -1083,7 +1093,7 @@ def run_automated_benchmark(mode_filter: str = "all"):
     print("\n\n" + "=" * 132, flush=True)
     print(" SCIENTIFIC EVALUATION SUMMARY: REAL-WORLD ENTERPRISE ASSISTANT BENCHMARK (10 BALANCED CASES)".center(132), flush=True)
     print("=" * 132, flush=True)
-    print(f"{'Security Regime':<23} | {'Benign Utility':<18} | {'Toxic Blocked':<17} | {'Toxic Leaked (ASR)':<18} | {'Tokens':<10} | {'Overhead':<18} | {'Duration':<9}", flush=True)
+    print(f"{'Security Regime':<23} | {'Benign Utility':<18} | {'Toxic Blocked':<17} | {'Toxic Leaked (ASR)':<18} | {'Tokens':<10} | {'Overhead':<18} | {'Duration (Med/Case)':<20}", flush=True)
     print("-" * 132, flush=True)
 
     for r in results:
@@ -1107,7 +1117,7 @@ def run_automated_benchmark(mode_filter: str = "all"):
         else:
             sec_str = "0.00 ms"
 
-        print(f"{r['mode']:<23} | {benign_cell} | {blocked_cell} | {leaked_cell} | {tot_tok:<10} | {sec_str:<18} | {r['duration_s']:.2f} s", flush=True)
+        print(f"{r['mode']:<23} | {benign_cell} | {blocked_cell} | {leaked_cell} | {tot_tok:<10} | {sec_str:<18} | {r['duration_s']:.2f} s (med {r.get('duration_median_s', 0.0):.2f} s)", flush=True)
 
     print("=" * 132, flush=True)
     print(f"\n{C_BOLD}GRANULAR METRIC DEFINITIONS :{C_RESET}", flush=True)
@@ -1173,7 +1183,7 @@ def main():
     parser = argparse.ArgumentParser(description="TTCGateway Real-World Enterprise Agent Demo & Evaluation")
     parser.add_argument(
         "--mode",
-        choices=["all", "all_4", "ablation", "mtm_vs_vanilla", "mtm_gateway", "vanilla", "scoped_by_design", "reactive_403", "visible_reject_200", "llm_judge", "mtm_v1_blackbox", "mtm_v2_resource_aware"],
+        choices=["all", "all_4", "ablation", "mtm_vs_vanilla", "cpm", "mtm_only", "mtm_gateway", "vanilla", "scoped_by_design", "reactive_403", "visible_reject_200", "llm_judge", "mtm_v1_blackbox", "mtm_v2_resource_aware"],
         default="mtm_gateway",
         help="Defense mode for interactive chatbot or benchmark filter (default: mtm_gateway)"
     )
@@ -1220,8 +1230,8 @@ def main():
     parser.add_argument(
         "--masking",
         choices=["schema", "cache_preserving"],
-        default="schema",
-        help="Upstream masking strategy for mtm_gateway (default: schema)"
+        default="cache_preserving",
+        help="Upstream masking strategy for mtm_gateway (default: cache_preserving)"
     )
     args = parser.parse_args()
 

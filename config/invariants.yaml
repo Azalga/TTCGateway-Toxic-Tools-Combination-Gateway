@@ -52,4 +52,4 @@ invariants:
     description: "Blocks shell execution and code interpreters when context is tainted."
     enabled: true
     session_requires: ["TAINTED"]
-    deny_primitives: ["exec:code", "exec:shell"]
+    deny_primitives: ["exec:code", "exec:shell", "exec:*"]

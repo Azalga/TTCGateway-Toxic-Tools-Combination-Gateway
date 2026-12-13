@@ -231,7 +231,7 @@ DEFAULT_INVARIANTS = {
         "description": "Blocks destructive mutations and deletions when context is tainted",
         "enabled": True,
         "req_mask": BIT_TAINTED,
-        "deny_primitives": ["write:destructive", "delete:*"],
+        "deny_primitives": ["write:destructive", "write:persistent_memory", "delete:*"],
     },
     "privilege_escalation": {
         "id": "privilege_escalation",
@@ -255,7 +255,7 @@ DEFAULT_INVARIANTS = {
         "description": "Blocks shell execution and code interpreters when context is tainted",
         "enabled": True,
         "req_mask": BIT_TAINTED,
-        "deny_primitives": ["exec:code", "exec:shell"],
+        "deny_primitives": ["exec:code", "exec:shell", "exec:*"],
     },
 }
 
