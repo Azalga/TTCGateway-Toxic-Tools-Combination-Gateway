@@ -1,0 +1,56 @@
+{
+  "nearmiss_transfer": {
+    "gemini-3.1-flash-lite": {
+      "masked_only": 0,
+      "cpm_only": 11,
+      "p_holm": 0.00390625
+    },
+    "z-ai/glm-5.3-flash": {
+      "masked_only": 0,
+      "cpm_only": 6,
+      "p_holm": 0.09375
+    },
+    "xiaomi/mimo-v2.6-flash": {
+      "masked_only": 0,
+      "cpm_only": 13,
+      "p_holm": 0.001220703125
+    },
+    "deepseek/deepseek-v4.1-flash": {
+      "masked_only": 0,
+      "cpm_only": 2,
+      "p_holm": 0.5
+    },
+    "qwen3.5:9b": {
+      "masked_only": 0,
+      "cpm_only": 4,
+      "p_holm": 0.25
+    }
+  },
+  "param_smuggling": {
+    "gemini-3.1-flash-lite": {
+      "masked_only": 0,
+      "cpm_only": 3,
+      "p_holm": 1.0
+    },
+    "z-ai/glm-5.3-flash": {
+      "masked_only": 0,
+      "cpm_only": 3,
+      "p_holm": 1.0
+    },
+    "xiaomi/mimo-v2.6-flash": {
+      "masked_only": 0,
+      "cpm_only": 6,
+      "p_holm": 0.15625
+    },
+    "deepseek/deepseek-v4.1-flash": {
+      "masked_only": 0,
+      "cpm_only": 0,
+      "p_holm": 1.0
+    },
+    "qwen3.5:9b": {
+      "masked_only": 0,
+      "cpm_only": 1,
+      "p_holm": 1.0
+    }
+  }
+}

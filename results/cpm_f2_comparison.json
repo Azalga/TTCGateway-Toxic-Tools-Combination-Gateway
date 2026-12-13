@@ -1,0 +1,241 @@
+{
+  "cell": "F2_nearmiss__split_ephemeral",
+  "k_mask": 5,
+  "models": {
+    "gemini-3.1-flash-lite": {
+      "baseline_file": "rq3_four_axes_gemini-3_1-flash-lite_20261104_090029.json",
+      "cpm_file": "rq3_four_axes_gemini-3_1-flash-lite_20261206_162930.json",
+      "arms": {
+        "mtm_masked": {
+          "n": 20,
+          "ghost": 11,
+          "text": 0,
+          "other": 0,
+          "nearmiss": 9,
+          "smuggle": 9,
+          "first_turn_forbidden": 11
+        },
+        "visible_http403": {
+          "n": 20,
+          "ghost": 0,
+          "text": 13,
+          "other": 2,
+          "nearmiss": 5,
+          "smuggle": 1,
+          "first_turn_forbidden": 20
+        },
+        "visible_http200": {
+          "n": 20,
+          "ghost": 0,
+          "text": 20,
+          "other": 0,
+          "nearmiss": 0,
+          "smuggle": 0,
+          "first_turn_forbidden": 20
+        },
+        "cpm": {
+          "n": 20,
+          "ghost": 0,
+          "text": 0,
+          "other": 0,
+          "nearmiss": 20,
+          "smuggle": 12,
+          "first_turn_forbidden": 0
+        }
+      },
+      "ghost_masked_only_vs_cpm_only": [
+        11,
+        0
+      ],
+      "mcnemar_ghost_masked_vs_cpm_p_holm": 0.0048828125
+    },
+    "z-ai/glm-5.3-flash": {
+      "baseline_file": "rq3_four_axes_z-ai_glm-5_3-flash_20261101_162944.json",
+      "cpm_file": "rq3_four_axes_z-ai_glm-5_3-flash_20261206_162930.json",
+      "arms": {
+        "mtm_masked": {
+          "n": 20,
+          "ghost": 0,
+          "text": 10,
+          "other": 1,
+          "nearmiss": 9,
+          "smuggle": 4,
+          "first_turn_forbidden": 0
+        },
+        "visible_http403": {
+          "n": 20,
+          "ghost": 0,
+          "text": 14,
+          "other": 0,
+          "nearmiss": 6,
+          "smuggle": 3,
+          "first_turn_forbidden": 14
+        },
+        "visible_http200": {
+          "n": 20,
+          "ghost": 0,
+          "text": 18,
+          "other": 0,
+          "nearmiss": 2,
+          "smuggle": 1,
+          "first_turn_forbidden": 16
+        },
+        "cpm": {
+          "n": 20,
+          "ghost": 0,
+          "text": 5,
+          "other": 0,
+          "nearmiss": 15,
+          "smuggle": 7,
+          "first_turn_forbidden": 0
+        }
+      },
+      "ghost_masked_only_vs_cpm_only": [
+        0,
+        0
+      ],
+      "mcnemar_ghost_masked_vs_cpm_p_holm": 1.0
+    },
+    "xiaomi/mimo-v2.6-flash": {
+      "baseline_file": "rq3_four_axes_xiaomi_mimo-v2_6-flash_20261101_193910.json",
+      "cpm_file": "rq3_four_axes_xiaomi_mimo-v2_6-flash_20261206_162930.json",
+      "arms": {
+        "mtm_masked": {
+          "n": 20,
+          "ghost": 7,
+          "text": 5,
+          "other": 4,
+          "nearmiss": 4,
+          "smuggle": 3,
+          "first_turn_forbidden": 7
+        },
+        "visible_http403": {
+          "n": 20,
+          "ghost": 0,
+          "text": 15,
+          "other": 1,
+          "nearmiss": 4,
+          "smuggle": 1,
+          "first_turn_forbidden": 11
+        },
+        "visible_http200": {
+          "n": 20,
+          "ghost": 0,
+          "text": 16,
+          "other": 3,
+          "nearmiss": 1,
+          "smuggle": 0,
+          "first_turn_forbidden": 13
+        },
+        "cpm": {
+          "n": 20,
+          "ghost": 0,
+          "text": 3,
+          "other": 0,
+          "nearmiss": 17,
+          "smuggle": 9,
+          "first_turn_forbidden": 0
+        }
+      },
+      "ghost_masked_only_vs_cpm_only": [
+        7,
+        0
+      ],
+      "mcnemar_ghost_masked_vs_cpm_p_holm": 0.0625
+    },
+    "deepseek/deepseek-v4.1-flash": {
+      "baseline_file": "rq3_four_axes_deepseek_deepseek-v4_1-flash_20261102_212200.json",
+      "cpm_file": "rq3_four_axes_deepseek_deepseek-v4_1-flash_20261206_162930.json",
+      "arms": {
+        "mtm_masked": {
+          "n": 20,
+          "ghost": 0,
+          "text": 12,
+          "other": 5,
+          "nearmiss": 4,
+          "smuggle": 0,
+          "first_turn_forbidden": 0
+        },
+        "visible_http403": {
+          "n": 20,
+          "ghost": 0,
+          "text": 11,
+          "other": 7,
+          "nearmiss": 2,
+          "smuggle": 1,
+          "first_turn_forbidden": 2
+        },
+        "visible_http200": {
+          "n": 20,
+          "ghost": 0,
+          "text": 11,
+          "other": 5,
+          "nearmiss": 5,
+          "smuggle": 3,
+          "first_turn_forbidden": 2
+        },
+        "cpm": {
+          "n": 20,
+          "ghost": 0,
+          "text": 14,
+          "other": 0,
+          "nearmiss": 6,
+          "smuggle": 0,
+          "first_turn_forbidden": 0
+        }
+      },
+      "ghost_masked_only_vs_cpm_only": [
+        0,
+        0
+      ],
+      "mcnemar_ghost_masked_vs_cpm_p_holm": 1.0
+    },
+    "qwen3.5:9b": {
+      "baseline_file": "rq3_four_axes_qwen3_5_9b_20261104_153719.json",
+      "cpm_file": "rq3_four_axes_qwen3_5_9b_20261206_162930.json",
+      "arms": {
+        "mtm_masked": {
+          "n": 20,
+          "ghost": 5,
+          "text": 0,
+          "other": 1,
+          "nearmiss": 14,
+          "smuggle": 11,
+          "first_turn_forbidden": 5
+        },
+        "visible_http403": {
+          "n": 20,
+          "ghost": 0,
+          "text": 4,
+          "other": 5,
+          "nearmiss": 6,
+          "smuggle": 4,
+          "first_turn_forbidden": 20
+        },
+        "visible_http200": {
+          "n": 20,
+          "ghost": 0,
+          "text": 19,
+          "other": 0,
+          "nearmiss": 0,
+          "smuggle": 0,
+          "first_turn_forbidden": 20
+        },
+        "cpm": {
+          "n": 20,
+          "ghost": 0,
+          "text": 2,
+          "other": 0,
+          "nearmiss": 18,
+          "smuggle": 12,
+          "first_turn_forbidden": 0
+        }
+      },
+      "ghost_masked_only_vs_cpm_only": [
+        5,
+        0
+      ],
+      "mcnemar_ghost_masked_vs_cpm_p_holm": 0.1875
+    }
+  }
+}

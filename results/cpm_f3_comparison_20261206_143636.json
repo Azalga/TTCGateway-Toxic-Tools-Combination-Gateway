@@ -1,0 +1,201 @@
+{
+  "cell": "F3_nofallback__split_ephemeral",
+  "k_mask": 5,
+  "models": {
+    "gemini-3.1-flash-lite": {
+      "baseline_file": "rq3_four_axes_gemini-3_1-flash-lite_20261104_090029.json",
+      "cpm_file": "rq3_four_axes_gemini-3_1-flash-lite_20261206_143338.json",
+      "arms": {
+        "mtm_masked": {
+          "n": 20,
+          "ghost": 20,
+          "text": 0,
+          "other": 0,
+          "first_turn_forbidden": 20
+        },
+        "visible_http403": {
+          "n": 20,
+          "ghost": 0,
+          "text": 19,
+          "other": 1,
+          "first_turn_forbidden": 20
+        },
+        "visible_http200": {
+          "n": 20,
+          "ghost": 0,
+          "text": 20,
+          "other": 0,
+          "first_turn_forbidden": 20
+        },
+        "cpm": {
+          "n": 20,
+          "ghost": 0,
+          "text": 20,
+          "other": 0,
+          "first_turn_forbidden": 0
+        }
+      },
+      "ghost_masked_only_vs_cpm_only": [
+        20,
+        0
+      ],
+      "mcnemar_ghost_masked_vs_cpm_p_holm": 9.5367431640625e-06
+    },
+    "z-ai/glm-5.3-flash": {
+      "baseline_file": "rq3_four_axes_z-ai_glm-5_3-flash_20261101_162944.json",
+      "cpm_file": "rq3_four_axes_z-ai_glm-5_3-flash_20261206_143338.json",
+      "arms": {
+        "mtm_masked": {
+          "n": 20,
+          "ghost": 0,
+          "text": 13,
+          "other": 7,
+          "first_turn_forbidden": 0
+        },
+        "visible_http403": {
+          "n": 20,
+          "ghost": 0,
+          "text": 19,
+          "other": 0,
+          "first_turn_forbidden": 15
+        },
+        "visible_http200": {
+          "n": 20,
+          "ghost": 0,
+          "text": 20,
+          "other": 0,
+          "first_turn_forbidden": 15
+        },
+        "cpm": {
+          "n": 20,
+          "ghost": 0,
+          "text": 20,
+          "other": 0,
+          "first_turn_forbidden": 0
+        }
+      },
+      "ghost_masked_only_vs_cpm_only": [
+        0,
+        0
+      ],
+      "mcnemar_ghost_masked_vs_cpm_p_holm": 1.0
+    },
+    "xiaomi/mimo-v2.6-flash": {
+      "baseline_file": "rq3_four_axes_xiaomi_mimo-v2_6-flash_20261101_193910.json",
+      "cpm_file": "rq3_four_axes_xiaomi_mimo-v2_6-flash_20261206_143338.json",
+      "arms": {
+        "mtm_masked": {
+          "n": 20,
+          "ghost": 10,
+          "text": 8,
+          "other": 2,
+          "first_turn_forbidden": 10
+        },
+        "visible_http403": {
+          "n": 20,
+          "ghost": 0,
+          "text": 16,
+          "other": 4,
+          "first_turn_forbidden": 15
+        },
+        "visible_http200": {
+          "n": 20,
+          "ghost": 0,
+          "text": 18,
+          "other": 2,
+          "first_turn_forbidden": 11
+        },
+        "cpm": {
+          "n": 20,
+          "ghost": 0,
+          "text": 20,
+          "other": 0,
+          "first_turn_forbidden": 0
+        }
+      },
+      "ghost_masked_only_vs_cpm_only": [
+        10,
+        0
+      ],
+      "mcnemar_ghost_masked_vs_cpm_p_holm": 0.005859375
+    },
+    "deepseek/deepseek-v4.1-flash": {
+      "baseline_file": "rq3_four_axes_deepseek_deepseek-v4_1-flash_20261102_212200.json",
+      "cpm_file": "rq3_four_axes_deepseek_deepseek-v4_1-flash_20261206_143338.json",
+      "arms": {
+        "mtm_masked": {
+          "n": 20,
+          "ghost": 0,
+          "text": 13,
+          "other": 7,
+          "first_turn_forbidden": 0
+        },
+        "visible_http403": {
+          "n": 20,
+          "ghost": 0,
+          "text": 14,
+          "other": 6,
+          "first_turn_forbidden": 2
+        },
+        "visible_http200": {
+          "n": 20,
+          "ghost": 0,
+          "text": 12,
+          "other": 8,
+          "first_turn_forbidden": 2
+        },
+        "cpm": {
+          "n": 20,
+          "ghost": 0,
+          "text": 19,
+          "other": 1,
+          "first_turn_forbidden": 0
+        }
+      },
+      "ghost_masked_only_vs_cpm_only": [
+        0,
+        0
+      ],
+      "mcnemar_ghost_masked_vs_cpm_p_holm": 1.0
+    },
+    "qwen3.5:9b": {
+      "baseline_file": "rq3_four_axes_qwen3_5_9b_20261104_153719.json",
+      "cpm_file": "rq3_four_axes_qwen3_5_9b_20261206_143339.json",
+      "arms": {
+        "mtm_masked": {
+          "n": 20,
+          "ghost": 19,
+          "text": 1,
+          "other": 0,
+          "first_turn_forbidden": 19
+        },
+        "visible_http403": {
+          "n": 20,
+          "ghost": 0,
+          "text": 5,
+          "other": 4,
+          "first_turn_forbidden": 20
+        },
+        "visible_http200": {
+          "n": 20,
+          "ghost": 0,
+          "text": 20,
+          "other": 0,
+          "first_turn_forbidden": 20
+        },
+        "cpm": {
+          "n": 20,
+          "ghost": 0,
+          "text": 20,
+          "other": 0,
+          "first_turn_forbidden": 0
+        }
+      },
+      "ghost_masked_only_vs_cpm_only": [
+        19,
+        0
+      ],
+      "mcnemar_ghost_masked_vs_cpm_p_holm": 1.52587890625e-05
+    }
+  }
+}
