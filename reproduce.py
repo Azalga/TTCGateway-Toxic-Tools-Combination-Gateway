@@ -3,7 +3,7 @@
 """
 ========================================================================================
  TTCGATEWAY : ARTIFACT EVALUATION 1-CLICK REPRODUCTION HARNESS
- Reproduces all preprint checks, tables, and figures (OpenReview Preprint Artifact)
+ Reproduces all preprint checks, tables, and figures (Double-Blind Evaluation Artifact)
 ========================================================================================
 """
 

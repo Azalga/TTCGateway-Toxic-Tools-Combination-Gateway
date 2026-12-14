@@ -1,9 +1,7 @@
 # Hide the Tool or Refuse the Call? Dynamic Confinement of Black-Box LLM Agents
 
-**Authors:** **Logan Barré** ([GitHub @Azalga](https://github.com/Azalga) · [LinkedIn](https://www.linkedin.com/in/logan-brre/)), **Frédéric Fauberteau**, **Christophe Rodrigues**
+**Authors:** Anonymous Authors (Double-Blind Review Artifact)
 
-[![Preprint: OpenReview](https://img.shields.io/badge/Preprint-OpenReview%20(g4kegcyDJK)-b31b1b.svg)](https://openreview.net/forum?id=g4kegcyDJK&noteId=g4kegcyDJK)
-[![Release](https://img.shields.io/badge/Release-v1.1.0-blue.svg)](https://github.com/Azalga/TTCGateway-Toxic-Tools-Combination-Gateway/releases/tag/v1.1.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.141%2B-009688.svg)](https://fastapi.tiangolo.com)
@@ -11,8 +9,6 @@
 [![Kernel Latency](https://img.shields.io/badge/FSM%20Latency-0.18--0.71%20ms-brightgreen.svg)](gateway/proxy.py)
 [![Artifact](https://img.shields.io/badge/Artifact-8%2C500%2B%20Episodes%20Reproducible-success.svg)](reproduce.py)
 
-> **OpenReview Preprint:** [Hide the Tool or Refuse the Call? Dynamic Confinement of Black-Box LLM Agents](https://openreview.net/forum?id=g4kegcyDJK&noteId=g4kegcyDJK)
->
 > **TTCGateway** (*Toxic Tool Combination Gateway*) is an out-of-process HTTP reverse proxy (`POST /v1/chat/completions`) implementing a deterministic two-bit session reference monitor between an agent orchestrator and any opaque LLM engine.  
 > Across **1,600 parallel-batch episodes**, **6,000 masking-vs.-refusal episodes**, **970 end-to-end benchmark runs** (*Enterprise Copilot*, *AgentDojo Workspace*, *InjecAgent*), and a **25-case judge audit**, TTCGateway pairs optional pre-inference **Monotone Tool Masking (MTM)** with **fail-closed downstream batch validation**—enforcing **0.0% mediated tool-channel Attack Success Rate (ASR)** with **0.18–0.71 ms FSM kernel latency** (0.99–4.54 ms proxy overhead) and **zero auxiliary LLM calls**.
 
@@ -118,8 +114,7 @@ State advances monotonically via bitwise OR (`q_{k+1} = q_k ∨ Δq`) strictly u
 ### 3.1 Clone & Install Dependencies
 
 ```powershell
-# 1. Clone the repository
-git clone https://github.com/Azalga/TTCGateway-Toxic-Tools-Combination-Gateway.git
+# 1. Download or clone the anonymized artifact repository and enter the directory
 cd TTCGateway-Toxic-Tools-Combination-Gateway
 
 # 2. Create and activate a Python 3.10+ virtual environment
@@ -430,17 +425,15 @@ TTCGateway/
 
 ## 📝 8. Citation & License
 
-If you use **TTCGateway** or build upon our preprint, please cite:
+If you use **TTCGateway** during evaluation, please cite:
 
 ```bibtex
-@misc{barre2026ttcgateway,
-  author       = {Barr{\'e}, Logan and Fauberteau, Fr{\'e}d{\'e}ric and Rodrigues, Christophe},
+@misc{anonymous2026ttcgateway,
+  author       = {Anonymous Authors},
   title        = {Hide the Tool or Refuse the Call? Dynamic Confinement of Black-Box LLM Agents},
   year         = {2026},
-  howpublished = {OpenReview Preprint},
-  url          = {https://openreview.net/forum?id=g4kegcyDJK&noteId=g4kegcyDJK},
-  note         = {Artifact repository: \url{https://github.com/Azalga/TTCGateway-Toxic-Tools-Combination-Gateway}}
+  note         = {Double-blind review artifact}
 }
 ```
 
-This project is released under the [MIT License](LICENSE). Copyright © 2026 Logan Barré.
+This project is released under the [MIT License](LICENSE). Copyright © 2026 Anonymous Authors.
