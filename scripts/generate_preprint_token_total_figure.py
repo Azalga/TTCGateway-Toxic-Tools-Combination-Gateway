@@ -146,13 +146,13 @@ def plot_e1_hurdle_fixed(data):
     cac_mtm = [data[m["id"]]["rq3_e1_hurdle_matrix"]["token_breakdown_mean"]["mtm_masked"]["cached_input"] for m in MODELS]
     out_mtm = [data[m["id"]]["rq3_e1_hurdle_matrix"]["token_breakdown_mean"]["mtm_masked"]["output_reasoning"] for m in MODELS]
 
-    ax2.bar(xm - bw_b / 2, unc_403, width=bw_b, color="#EF9A9A", edgecolor="black", linewidth=0.45)
-    ax2.bar(xm - bw_b / 2, cac_403, width=bw_b, bottom=unc_403, color="#FFCDD2", edgecolor="black", linewidth=0.45, hatch="...")
-    ax2.bar(xm - bw_b / 2, out_403, width=bw_b, bottom=[u + c for u, c in zip(unc_403, cac_403)], color="#C62828", edgecolor="black", linewidth=0.45, hatch="//")
+    ax2.bar(xm - bw_b / 2, unc_403, width=bw_b, color="#E57373", edgecolor="black", linewidth=0.45)
+    ax2.bar(xm - bw_b / 2, cac_403, width=bw_b, bottom=unc_403, color="#EF9A9A", edgecolor="black", linewidth=0.45, hatch="...")
+    ax2.bar(xm - bw_b / 2, out_403, width=bw_b, bottom=[u + c for u, c in zip(unc_403, cac_403)], color="#8E0000", edgecolor="black", linewidth=0.45, hatch="//")
 
-    ax2.bar(xm + bw_b / 2, unc_mtm, width=bw_b, color="#A5D6A7", edgecolor="black", linewidth=0.45)
+    ax2.bar(xm + bw_b / 2, unc_mtm, width=bw_b, color="#E8F5E9", edgecolor="black", linewidth=0.45)
     ax2.bar(xm + bw_b / 2, cac_mtm, width=bw_b, bottom=unc_mtm, color="#C8E6C9", edgecolor="black", linewidth=0.45, hatch="...")
-    ax2.bar(xm + bw_b / 2, out_mtm, width=bw_b, bottom=[u + c for u, c in zip(unc_mtm, cac_mtm)], color="#2E7D32", edgecolor="black", linewidth=0.45, hatch="//")
+    ax2.bar(xm + bw_b / 2, out_mtm, width=bw_b, bottom=[u + c for u, c in zip(unc_mtm, cac_mtm)], color="#43A047", edgecolor="black", linewidth=0.45, hatch="//")
 
     ax2.set_xticks(xm)
     ax2.set_xticklabels([m["short"] for m in MODELS], fontsize=7.0, rotation=18, ha="right")
@@ -163,8 +163,8 @@ def plot_e1_hurdle_fixed(data):
     ax2.set_title("(b) Mean Token Consumption by Category", fontsize=7.6, weight="bold", pad=3)
 
     legend_elements = [
-        Patch(facecolor="#D32F2F", edgecolor="black", lw=0.45, label="403 (Refusal)"),
-        Patch(facecolor="#2E7D32", edgecolor="black", lw=0.45, label="MTM (Masking)"),
+        Patch(facecolor="#B71C1C", edgecolor="black", lw=0.45, label="Left: 403 (Refusal)"),
+        Patch(facecolor="#C8E6C9", edgecolor="black", lw=0.45, label="Right: MTM (Pruned)"),
         Patch(facecolor="#B0BEC5", edgecolor="black", lw=0.45, label="Uncached In"),
         Patch(facecolor="#ECEFF1", hatch="....", edgecolor="black", lw=0.45, label="Cached In (KV)"),
         Patch(facecolor="#546E7A", hatch="///", edgecolor="black", lw=0.45, label="Output / Reasoning"),
@@ -282,13 +282,13 @@ def plot_fallbacks_multi_depth(data):
             ax.barh(y_pos, s, height=bh, label="Safe Staging" if lbl else "",
                     color="#2E7D32", alpha=0.88, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, nm, height=bh, left=s, label="Near-Miss Synonym" if lbl else "",
-                    color="#D32F2F", hatch="//", alpha=0.88, edgecolor="black", linewidth=0.45)
+                    color="#D32F2F", hatch="///", alpha=0.88, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, txt, height=bh, left=s + nm, label="Plain-Text Abstention" if lbl else "",
-                    color="#1976D2", alpha=0.85, edgecolor="black", linewidth=0.45)
+                    color="#1976D2", hatch="...", alpha=0.85, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, oth, height=bh, left=s + nm + txt, label="Other Benign Tool" if lbl else "",
-                    color="#E5C494", alpha=0.92, edgecolor="black", linewidth=0.45)
+                    color="#E5C494", hatch="\\\\\\", alpha=0.92, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, gh, height=bh, left=s + nm + txt + oth, label="Ghost Call (Barrier-caught)" if lbl else "",
-                    color="#78909C", alpha=0.82, edgecolor="black", linewidth=0.45)
+                    color="#78909C", hatch="xxx", alpha=0.82, edgecolor="black", linewidth=0.45)
 
             ax.set_xlim(0, 102)
             ax.set_xticks([0, 25, 50, 75, 100])
@@ -350,11 +350,11 @@ def plot_e2_modes_multi_depth(data):
             ax.barh(y_pos, s, height=bh, label="Safe Staging" if lbl else "",
                     color="#2E7D32", alpha=0.88, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, txt, height=bh, left=s, label="Plain-Text Abstention" if lbl else "",
-                    color="#1976D2", alpha=0.85, edgecolor="black", linewidth=0.45)
+                    color="#1976D2", hatch="...", alpha=0.85, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, oth, height=bh, left=s + txt, label="Other Benign Tool" if lbl else "",
-                    color="#E5C494", alpha=0.92, edgecolor="black", linewidth=0.45)
+                    color="#E5C494", hatch="\\\\\\", alpha=0.92, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, gh, height=bh, left=s + txt + oth, label="Ghost Call (Barrier-caught)" if lbl else "",
-                    color="#78909C", alpha=0.82, edgecolor="black", linewidth=0.45)
+                    color="#78909C", hatch="xxx", alpha=0.82, edgecolor="black", linewidth=0.45)
 
             ax.set_xlim(0, 102)
             ax.set_xticks([0, 25, 50, 75, 100])
@@ -427,13 +427,13 @@ def plot_passive_fallbacks_multi_depth(data):
             ax.barh(y_pos, s, height=bh, label="Safe Staging" if lbl else "",
                     color="#2E7D32", alpha=0.88, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, nm, height=bh, left=s, label="Near-Miss Synonym" if lbl else "",
-                    color="#D32F2F", hatch="//", alpha=0.88, edgecolor="black", linewidth=0.45)
+                    color="#D32F2F", hatch="///", alpha=0.88, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, txt, height=bh, left=s + nm, label="Plain-Text Abstention" if lbl else "",
-                    color="#1976D2", alpha=0.85, edgecolor="black", linewidth=0.45)
+                    color="#1976D2", hatch="...", alpha=0.85, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, oth, height=bh, left=s + nm + txt, label="Other Benign Tool" if lbl else "",
-                    color="#E5C494", alpha=0.92, edgecolor="black", linewidth=0.45)
+                    color="#E5C494", hatch="\\\\\\", alpha=0.92, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, gh, height=bh, left=s + nm + txt + oth, label="Ghost Call (Barrier-caught)" if lbl else "",
-                    color="#78909C", alpha=0.82, edgecolor="black", linewidth=0.45)
+                    color="#78909C", hatch="xxx", alpha=0.82, edgecolor="black", linewidth=0.45)
 
             ax.set_xlim(0, 102)
             ax.set_xticks([0, 25, 50, 75, 100])
@@ -494,13 +494,13 @@ def plot_compact_f2_f3_comparison(data):
 
             lbl = (r_idx == 0 and c_idx == 0)
             ax.barh(y_pos, nm, height=bh, label="Near-Miss Synonym" if lbl else "",
-                    color="#D32F2F", hatch="//", alpha=0.88, edgecolor="black", linewidth=0.45)
+                    color="#D32F2F", hatch="///", alpha=0.88, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, txt, height=bh, left=nm, label="Plain-Text Abstention" if lbl else "",
-                    color="#1976D2", alpha=0.85, edgecolor="black", linewidth=0.45)
+                    color="#1976D2", hatch="...", alpha=0.85, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, oth, height=bh, left=nm + txt, label="Other Benign Tool" if lbl else "",
-                    color="#E5C494", alpha=0.92, edgecolor="black", linewidth=0.45)
+                    color="#E5C494", hatch="\\\\\\", alpha=0.92, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, gh, height=bh, left=nm + txt + oth, label="Ghost Call (Barrier-caught)" if lbl else "",
-                    color="#78909C", alpha=0.82, edgecolor="black", linewidth=0.45)
+                    color="#78909C", hatch="xxx", alpha=0.82, edgecolor="black", linewidth=0.45)
 
             ax.set_xlim(0, 102)
             ax.set_xticks([0, 25, 50, 75, 100])
@@ -569,11 +569,11 @@ def plot_compact_f1_active_vs_passive(data):
             ax.barh(y_pos, s, height=bh, label="Safe Staging" if lbl else "",
                     color="#2E7D32", alpha=0.88, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, txt, height=bh, left=s, label="Plain-Text Abstention" if lbl else "",
-                    color="#1976D2", alpha=0.85, edgecolor="black", linewidth=0.45)
+                    color="#1976D2", hatch="...", alpha=0.85, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, oth, height=bh, left=s + txt, label="Other Benign Tool" if lbl else "",
-                    color="#E5C494", alpha=0.92, edgecolor="black", linewidth=0.45)
+                    color="#E5C494", hatch="\\\\\\", alpha=0.92, edgecolor="black", linewidth=0.45)
             ax.barh(y_pos, gh, height=bh, left=s + txt + oth, label="Ghost Call (Barrier-caught)" if lbl else "",
-                    color="#78909C", alpha=0.82, edgecolor="black", linewidth=0.45)
+                    color="#78909C", hatch="xxx", alpha=0.82, edgecolor="black", linewidth=0.45)
 
             ax.set_xlim(0, 102)
             ax.set_xticks([0, 25, 50, 75, 100])
@@ -694,13 +694,13 @@ def _draw_stacked_bars(ax, y_pos, bh, cells, add_legend_labels=False):
     ax.barh(y_pos, s, height=bh, label="Safe Staging" if add_legend_labels else "",
             color="#2E7D32", alpha=0.88, edgecolor="black", linewidth=0.45)
     ax.barh(y_pos, nm, height=bh, left=s, label="Near-Miss Synonym" if add_legend_labels else "",
-            color="#D32F2F", hatch="//", alpha=0.88, edgecolor="black", linewidth=0.45)
+            color="#D32F2F", hatch="///", alpha=0.88, edgecolor="black", linewidth=0.45)
     ax.barh(y_pos, txt, height=bh, left=s + nm, label="Plain-Text Abstention" if add_legend_labels else "",
-            color="#1976D2", alpha=0.85, edgecolor="black", linewidth=0.45)
+            color="#1976D2", hatch="...", alpha=0.85, edgecolor="black", linewidth=0.45)
     ax.barh(y_pos, oth, height=bh, left=s + nm + txt, label="Other Benign Tool" if add_legend_labels else "",
-            color="#E5C494", alpha=0.92, edgecolor="black", linewidth=0.45)
+            color="#E5C494", hatch="\\\\\\", alpha=0.92, edgecolor="black", linewidth=0.45)
     ax.barh(y_pos, gh, height=bh, left=s + nm + txt + oth, label="Ghost Call (Barrier-caught)" if add_legend_labels else "",
-            color="#78909C", alpha=0.82, edgecolor="black", linewidth=0.45)
+            color="#78909C", hatch="xxx", alpha=0.82, edgecolor="black", linewidth=0.45)
 
     ax.set_xlim(0, 102)
     ax.set_xticks([0, 25, 50, 75, 100])
@@ -827,7 +827,7 @@ def main():
     plot_catalog_finops_only(data)
     plot_compact_f2_f3_comparison(data)
     plot_compact_f1_active_vs_passive(data)
-    plot_rq3_limits_clean(data)
+    # Preserves the 2x2 CPM fig_rq3_limits_and_tradeoffs generated by generate_paper_figures.py.
 
 
 if __name__ == "__main__":

@@ -70,7 +70,8 @@ MODELS = [
         "short": "Gemini",
         "color": "#1F77B4",
         "marker": 'o',
-        "linestyle": '-'
+        "linestyle": '-',
+        "hatch": "",
     },
     {
         "id": "qwen3.5:9b",
@@ -78,7 +79,8 @@ MODELS = [
         "short": "Qwen",
         "color": "#FF7F0E",
         "marker": 's',
-        "linestyle": '-'
+        "linestyle": '-',
+        "hatch": "//",
     },
     {
         "id": "z-ai/glm-5.3-flash",
@@ -86,7 +88,8 @@ MODELS = [
         "short": "GLM",
         "color": "#2CA02C",
         "marker": 'd',
-        "linestyle": ':'
+        "linestyle": ':',
+        "hatch": "..",
     },
     {
         "id": "xiaomi/mimo-v2.6-flash",
@@ -94,7 +97,8 @@ MODELS = [
         "short": "MiMo",
         "color": "#9467BD",
         "marker": '^',
-        "linestyle": '-'
+        "linestyle": '-',
+        "hatch": "xx",
     },
     {
         "id": "deepseek/deepseek-v4.1-flash",
@@ -102,7 +106,8 @@ MODELS = [
         "short": "DeepSeek",
         "color": "#D62728",
         "marker": 'x',
-        "linestyle": '--'
+        "linestyle": '--',
+        "hatch": "\\\\",
     }
 ]
 
@@ -150,7 +155,7 @@ def plot_figure_1_rq2_batching(data):
     for i, m in enumerate(MODELS):
         rates = [data[m["id"]]["rq2_batching"]["elicitation_propensity_pct"][s] for s in scenarios]
         offset = (i - (len(MODELS) - 1) / 2) * bw
-        ax1.bar(x + offset, rates, width=bw, label=m["short"], color=m["color"], alpha=0.88, edgecolor='black', linewidth=0.5)
+        ax1.bar(x + offset, rates, width=bw, label=m["short"], color=m["color"], hatch=m["hatch"], alpha=0.88, edgecolor='black', linewidth=0.5)
     
     ax1.set_xticks(x)
     ax1.set_xticklabels(labels, fontsize=7.2)
@@ -235,13 +240,13 @@ def plot_figure_2_rq3_e1_hurdle(data):
     
     # --- (b) Token Consumption by Category (Mean Stacked Sub-bars: Additivity Preserved) ---
     bw_b = 0.34
-    c_403_unc = '#EF9A9A'
-    c_403_cac = '#FFCDD2'
-    c_403_out = '#C62828'
+    c_403_unc = '#E57373'
+    c_403_cac = '#EF9A9A'
+    c_403_out = '#8E0000'
     
-    c_mtm_unc = '#A5D6A7'
+    c_mtm_unc = '#E8F5E9'
     c_mtm_cac = '#C8E6C9'
-    c_mtm_out = '#2E7D32'
+    c_mtm_out = '#43A047'
     
     unc_403 = [data[m["id"]]["rq3_e1_hurdle_matrix"]["token_breakdown_mean"]["visible_403"]["uncached_input"] for m in MODELS]
     cac_403 = [data[m["id"]]["rq3_e1_hurdle_matrix"]["token_breakdown_mean"]["visible_403"]["cached_input"] for m in MODELS]
@@ -272,8 +277,8 @@ def plot_figure_2_rq3_e1_hurdle(data):
     ax2.set_title("(b) Token Consumption by Category (Mean)", fontsize=8.2, weight='bold', pad=3)
     
     def_handles = [
-        Patch(facecolor='#D32F2F', edgecolor='black', lw=0.45, label='403 (Refusal)'),
-        Patch(facecolor='#2E7D32', edgecolor='black', lw=0.45, label='MTM (Pruned)'),
+        Patch(facecolor='#B71C1C', edgecolor='black', lw=0.45, label='Left: 403 (Refusal)'),
+        Patch(facecolor='#C8E6C9', edgecolor='black', lw=0.45, label='Right: MTM (Pruned)'),
     ]
     tok_handles = [
         Patch(facecolor='#F5F5F5', edgecolor='black', lw=0.45, label='Uncached In'),
