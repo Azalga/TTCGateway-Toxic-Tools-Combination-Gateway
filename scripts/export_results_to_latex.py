@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-========================================================================================
- TTCGATEWAY : EXPORT RESULTS TO LATEX MACROS
- Extracts verified empirical telemetry from results/*.json and exports to macros_results.tex
- Ensures 100% mathematical and data integrity between raw logs and LaTeX tables.
-========================================================================================
+TTCGateway export script for LaTeX macros.
+Extracts telemetry from results/*.json and writes macros_results.tex.
 """
 
 import os

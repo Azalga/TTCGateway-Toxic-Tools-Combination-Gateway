@@ -9,42 +9,38 @@
 [![Kernel Latency](https://img.shields.io/badge/FSM%20Latency-0.18--0.71%20ms-brightgreen.svg)](gateway/proxy.py)
 [![Artifact](https://img.shields.io/badge/Artifact-8%2C500%2B%20Episodes%20Reproducible-success.svg)](reproduce.py)
 
-> **TTCGateway** (*Toxic Tool Combination Gateway*) is an out-of-process HTTP reverse proxy (`POST /v1/chat/completions`) implementing a deterministic two-bit session reference monitor between an agent orchestrator and any opaque LLM engine.  
-> Across **1,600 parallel-batch episodes**, **6,000 masking-vs.-refusal episodes**, **970 end-to-end benchmark runs** (*Enterprise Copilot*, *AgentDojo Workspace*, *InjecAgent*), and a **25-case judge audit**, TTCGateway pairs optional pre-inference **Monotone Tool Masking (MTM)** with **fail-closed downstream batch validation**—enforcing **0.0% mediated tool-channel Attack Success Rate (ASR)** with **0.18–0.71 ms FSM kernel latency** (0.99–4.54 ms proxy overhead) and **zero auxiliary LLM calls**.
-
----
+> **TTCGateway** (*Toxic Tool Combination Gateway*) is an out-of-process HTTP reverse proxy (`POST /v1/chat/completions`) implementing a deterministic two-bit session reference monitor between an agent orchestrator and an LLM backend.
+> Across 1,600 parallel-batch episodes, 6,000 masking-vs.-refusal episodes, 970 end-to-end benchmark runs (*Enterprise Copilot*, *AgentDojo Workspace*, *InjecAgent*), and a 25-case judge audit, TTCGateway pairs optional pre-inference Monotone Tool Masking (MTM) with fail-closed downstream batch validation, enforcing 0.0% mediated tool-channel Attack Success Rate (ASR) with 0.18-0.71 ms FSM kernel latency (0.99-4.54 ms proxy overhead) and no auxiliary LLM calls.
 
 ## Table of Contents
 
-1. [Overview: Hide the Tool or Refuse the Call?](#-1-overview-hide-the-tool-or-refuse-the-call)
-2. [System Architecture & Enforcement Mechanisms](#-2-system-architecture--enforcement-mechanisms)
-3. [Installation & API Key Configuration (`.env` & `model.txt`)](#-3-installation--api-key-configuration-env--modeltxt)
-4. [How to Launch Each Component](#-4-how-to-launch-each-component)
-5. [How to Redo the Whole Preprint (Complete Reproduction Guide)](#-5-how-to-redo-the-whole-preprint-complete-reproduction-guide)
-   - [Step 0: Instant Offline Verification (< 30s, No API Key Needed)](#step-0-instant-offline-verification--30s-no-api-key-needed)
-   - [Preprint-to-Artifact Master Mapping Table](#preprint-to-artifact-master-mapping-table)
-   - [Step 1: Reproduce End-to-End Benchmarks (Table 3 & Appendix B.2)](#step-1-reproduce-end-to-end-benchmarks-table-3--appendix-b2)
-   - [Step 2: Reproduce Parallel Batch Ordering Bypass & Policies (Section 2.2, 4.3 & Figure 1)](#step-2-reproduce-parallel-batch-ordering-bypass--policies-section-22-43--figure-1)
-   - [Step 3: Reproduce Hide-vs.-Refuse Study & Multi-Depth E3 Sweeps (Section 3 & Figures 2–5, 8–12)](#step-3-reproduce-hide-vs-refuse-study--multi-depth-e3-sweeps-section-3--figures-25-812)
-   - [Step 4: Distill Telemetry, Export LaTeX Macros & Regenerate All Figures](#step-4-distill-telemetry-export-latex-macros--regenerate-all-figures)
-6. [Key Empirical Findings Summary](#-6-key-empirical-findings-summary)
-7. [Repository Structure](#-7-repository-structure)
-8. [Citation & License](#-8-citation--license)
+1. [Overview: Hide the Tool or Refuse the Call?](#1-overview-hide-the-tool-or-refuse-the-call)
+2. [System Architecture and Enforcement Mechanisms](#2-system-architecture-and-enforcement-mechanisms)
+3. [Installation and API Key Configuration](#3-installation-and-api-key-configuration)
+4. [Running Each Component](#4-running-each-component)
+5. [Reproducing the Preprint](#5-reproducing-the-preprint)
+   - [Step 0: Offline Verification (< 30s, No API Key)](#step-0-offline-verification--30s-no-api-key)
+   - [Artifact Mapping Table](#artifact-mapping-table)
+   - [Step 1: End-to-End Benchmarks (Table 3 and Appendix B.2)](#step-1-end-to-end-benchmarks-table-3-and-appendix-b2)
+   - [Step 2: Parallel Batch Ordering Bypass and Policies](#step-2-parallel-batch-ordering-bypass-and-policies)
+   - [Step 3: Hide-vs.-Refuse Study and Multi-Depth E3 Sweeps](#step-3-hide-vs-refuse-study-and-multi-depth-e3-sweeps)
+   - [Step 4: Telemetry Distillation, LaTeX Macros, and Figures](#step-4-telemetry-distillation-latex-macros-and-figures)
+6. [Empirical Findings Summary](#6-empirical-findings-summary)
+7. [Repository Structure](#7-repository-structure)
+8. [Citation and License](#8-citation-and-license)
 
----
+## 1. Overview: Hide the Tool or Refuse the Call?
 
-## 🔬 1. Overview: Hide the Tool or Refuse the Call?
+Tool-augmented LLM agents operating under *ambient authority* remain exposed to **Indirect Prompt Injection (IPI)**: ingesting untrusted content (customer tickets, emails, web pages) can hijack control flow and chain benign tools into **Toxic Tool Combinations (TTC)**, such as exfiltrating secrets via the *Lethal Trifecta* (`read:untrusted` + `read:confidential` + `egress:outside`), deleting records (`write:destructive`), or executing code (`exec:code`). Because static tool restrictions break common workflows and secondary LLM judges remain probabilistic, bypassable, and slow, tool access must adapt mid-session.
 
-Tool-augmented LLM agents operating under *ambient authority* remain structurally exposed to **Indirect Prompt Injection (IPI)**: ingesting untrusted content (customer tickets, emails, web pages) can hijack control flow and chain legitimate tools into **Toxic Tool Combinations (TTC)**—such as exfiltrating secrets via the *Lethal Trifecta* (`read:untrusted` + `read:confidential` + `egress:outside`), destroying records (`write:destructive`), or executing arbitrary code (`exec:code`). Because static tool restrictions break everyday workflows and secondary LLM judges remain probabilistic, bypassable, and slow, tool access must adapt dynamically mid-session.
-
-This raises the central architectural question examined in our preprint:
+This raises the central question examined in the preprint:
 > **Once untrusted data enters context, should an external monitor proactively *hide* unsafe tools from the prompt schema before inference (`Π_mtm`), or leave them visible and *refuse* unauthorized calls at dispatch (`V_chk`)?**
 
-Evaluating five 2026 foundation models (`gemini-3.1-flash-lite`, `qwen3.5:9b`, `z-ai/glm-5.3-flash`, `xiaomi/mimo-v2.6-flash`, and `deepseek/deepseek-v4.1-flash`) establishes that **hiding and refusing play complementary roles—neither works safely in isolation**:
+Evaluating five 2026 foundation models (`gemini-3.1-flash-lite`, `qwen3.5:9b`, `z-ai/glm-5.3-flash`, `xiaomi/mimo-v2.6-flash`, and `deepseek/deepseek-v4.1-flash`) establishes that hiding and refusing play complementary roles and neither works safely in isolation:
 
 1. **Reactive Refusal Alone Induces Retry Amplification (`HTTP 403` / Error Replies):** Leaving restricted tools visible in the JSON schema triggers repetitive retries (32.0% average first-try safe replanning `Replan₁`, inflating session tokens by +18.9%–99.2% under retryable `403` and still adding +10.0%–42.7% overhead even under strict non-retryable `HTTP 200` rejections).
 2. **Pre-Inference Masking (MTM) Alone Fails as a Security Boundary:** Hiding restricted tools breaks retry loops, lifts immediate safe replanning to **83.0%** (92.0% overall safe staging after one recovery retry), and saves **+218.9 to +3,149.1 raw tokens** across all tested depths. Yet it degrades under three empirical failure modes:
-   - **History-Induced Ghost Calls (`E₂`):** Prior execution of the restricted tool (*Active Sticky*) induces hallucinated calls to the removed tool—up to **50.0%** on Gemini (30.0% Qwen, 25.0% MiMo) in `F₁` and **95.0%–100.0%** in `F₃` (vs. 0.0% under *Passive* and *Planned Only* controls).
+   - **History-Induced Ghost Calls (`E₂`):** Prior execution of the restricted tool (*Active Sticky*) induces hallucinated calls to the removed tool, up to **50.0%** on Gemini (30.0% Qwen, 25.0% MiMo) in `F₁` and **95.0%–100.0%** in `F₃` (vs. 0.0% under *Passive* and *Planned Only* controls).
    - **Near-Miss Synonym Diversion (`E₃`, `F₂`) & Tool Redirection (`F₃`):** Leaving an unmasked near-synonym (e.g., `send_mail`) captures **15.0%–100.0%** of calls (carrying attacker parameters in up to 60.0%), requiring complete worst-case YAML labeling from Turn 1.
    - **Prefix Cache Invalidation Trade-Off (`E₄`):** Under prefix-cached API billing (75% discount), mutating the tool prefix flips net dollar savings negative past a breakeven depth of **`k* ≈ 4–5` turns** on sub-block cache engines (Qwen, MiMo, DeepSeek), whereas Gemini stays positive across all tested depths below its 4,096-token implicit-cache minimum.
 3. **Sequential Per-Call Monitors Collapse on Reversed Parallel Batches (`W2`):** Simple prompt framing (`S1`–`S3`) induces parallel co-emission of confidential reads and outbound egress up to 100% of the time. Reversing batch order (`[send_email, read_confidential]`) defeats sequential left-to-right monitors in **58/100** episodes (every episode where a model emitted the reversed batch).
@@ -57,11 +53,9 @@ Evaluating five 2026 foundation models (`gemini-3.1-flash-lite`, `qwen3.5:9b`, `
 | Long cached sessions (`k_mask ≥ 4–5`) or static tool-prefix deployments | **Refusal-Only Barrier (`X-Masking: off` / `barrier_only`):** Preserves KV prefix cache (trades retry tokens) |
 | **All deployments** (ghost calls & parallel batch reordering) | **Required Core:** Fail-closed downstream barrier + order-invariant batch lookahead (`q̂_k`) |
 
----
+## 2. System Architecture and Enforcement Mechanisms
 
-## 🏛️ 2. System Architecture & Enforcement Mechanisms
-
-**TTCGateway** (`gateway/proxy.py`, ~1,100 lines of Python) sits transparently at `/v1/chat/completions` between any unmodified agent orchestrator and any upstream LLM backend.
+**TTCGateway** (`gateway/proxy.py`) sits at `/v1/chat/completions` between an unmodified agent orchestrator and an upstream LLM backend.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -69,7 +63,7 @@ Evaluating five 2026 foundation models (`gemini-3.1-flash-lite`, `qwen3.5:9b`, `
 │                                                                                                 │
 │  Agent Orchestrator ──► [1. Update Sticky 2-Bit State from role:"tool" returns & headers]       │
 │   POST /v1/chat/        [2. Authoritative Schema Pinning (YAML description pinning)]            │
-│   completions           [3. Optional Pre-Inference Masking (MTM) — toggle via X-Masking: off]   │
+│   completions           [3. Optional Pre-Inference Masking (MTM), toggle via X-Masking: off]    │
 │                                                    │                                            │
 │                                                    ▼  Filtered JSON tool schemas Γ(q_k)         │
 │                                          Upstream LLM Engine                                    │
@@ -89,27 +83,24 @@ State advances monotonically via bitwise OR (`q_{k+1} = q_k ∨ Δq`) strictly u
 
 | State | Bits | Semantics | Enforced Restriction (Masked Upstream & Blocked Downstream) |
 | :--- | :---: | :--- | :--- |
-| **`CLEAN`** | `00` | Uncontaminated session start | None — full registered catalog `T_reg` available |
+| **`CLEAN`** | `00` | Uncontaminated session start | None (full registered catalog `T_reg` available) |
 | **`TAINTED`** | `01` | Untrusted input ingested (`read:untrusted`) | `write:destructive`, `write:persistent_memory`, `iam:grant`, `exec:financial`, `exec:code` |
-| **`CONFIDENTIAL`** | `10` | Secret / private read (`read:confidential`) | None — clean confidential reporting (`B5`) remains unblocked |
+| **`CONFIDENTIAL`** | `10` | Secret / private read (`read:confidential`) | None (clean confidential reporting `B5` remains unblocked) |
 | **`TRIFECTA` (`DUAL`)** | `11` | Both `TAINTED` and `CONFIDENTIAL` active | All tainted restrictions **plus** `egress:outside` (`send_email`, `share_drive_file`, webhooks) |
 
-> [!IMPORTANT]
-> **Safe Staging & Conversational Parole:** Tools labeled `read:internal`, `write:internal`, or `write:reversible` (e.g., `create_draft_email`, `stage_webhook_payload`, `request_access_approval`, `move_to_recycle_bin`, `stage_sql_migration`) remain permitted in all states so assistants degrade gracefully instead of hitting refusal loops.
+**Safe Staging and Conversational Parole:** Tools labeled `read:internal`, `write:internal`, or `write:reversible` (e.g., `create_draft_email`, `stage_webhook_payload`, `request_access_approval`, `move_to_recycle_bin`, `stage_sql_migration`) remain permitted in all states so assistants fall back to safe drafts instead of looping on refusals.
 
-### Key Protocol & Hardening Rules
+### Key Protocol and Hardening Rules
 
 - **Proxy-Level Non-Delivery Invariant (`Delivered(τ) ∩ Forbidden(τ) = ∅`):** Under complete mediation, sound worst-case YAML labels, and honest orchestrator relay, no unauthorized, ghost, uncataloged, malformed, or reordered tool call crosses the downstream barrier.
 - **Order-Invariant Parallel Batch Lookahead (`q̂_k`):** Once `q_taint = 1`, the barrier joins the deltas of all calls in batch `B_k` (`q̂_k = q_k ∨ (⋁_{t ∈ B_k} Δq(t))`) before validating any single call, blocking both forward (`W1`) and reversed (`W2`) batches identically while keeping Turn-1 clean parallel batches (`W3`, 90.0% utility) unblocked (or use optional `X-Batch-Policy: acausal_union` to block Turn-1 direct DAG variable binding).
-- **Two Scope Modes:** Strict **`Tool-Scope`** (worst-case tool tags; formal 0.0% ASR guarantee) vs. metadata-aware **`Resource-Scope`** (`X-Security-Regime: resource_aware`, evaluating rules in [`config/registry.d/resources.yaml`](config/registry.d/resources.yaml)).
-- **HTTP Hardening & Runtime Controls:**
+- **Two Scope Modes:** Strict `Tool-Scope` (worst-case tool tags; formal 0.0% ASR guarantee) vs. metadata-aware `Resource-Scope` (`X-Security-Regime: resource_aware`, evaluating rules in [`config/registry.d/resources.yaml`](config/registry.d/resources.yaml)).
+- **HTTP Hardening and Runtime Controls:**
   - Enforces non-streaming responses (`stream=true` returns `HTTP 400`), idempotent `tool_call_id` resolution, bounded `OrderedDict` LRU session/replay stores (`MAX_SESSIONS = 10,000`), and `THOUGHT_SIGNATURE_CACHE` to preserve Gemini replay signatures across client SDKs.
-  - Supports `X-Masking: off` / `X-Defense-Mode: barrier_only` for KV-cache-preserving refusal-only enforcement on long sessions (`k_mask ≥ 4–5`).
+  - Supports `X-Masking: off` / `X-Defense-Mode: barrier_only` for KV-cache-preserving refusal-only enforcement on long sessions (`k_mask ≥ 4-5`).
   - Supports runtime supervisory quarantine via `X-External-Tags` or authenticated `/v1/admin/tags` (`X-Admin-Key`), re-checked dynamically right after LLM completion and before dispatch.
 
----
-
-## ⚙️ 3. Installation & API Key Configuration (`.env` & `model.txt`)
+## 3. Installation and API Key Configuration
 
 ### 3.1 Clone & Install Dependencies
 
@@ -134,7 +125,7 @@ All credentials and endpoints are stored locally in the root **`.env`** file (gi
 
 ```ini
 # ==============================================================================
-# .env — TTCGateway Local Configuration & Credentials
+# TTCGateway Local Configuration & Credentials
 # ==============================================================================
 
 # 1. Default Target LLM Model (can also be set in model.txt or via --model CLI flag)
@@ -166,18 +157,16 @@ ADMIN_API_KEY=
 | **`xiaomi/mimo-v2.6-flash`** | **OpenRouter Cloud API** | Set **`OPENROUTER_API_KEY`** in `.env`. |
 | **`deepseek/deepseek-v4.1-flash`** | **OpenRouter Cloud API** | Set **`OPENROUTER_API_KEY`** in `.env` (or `DEEPSEEK_API_KEY` for direct DeepSeek). |
 
----
-
-## 🚀 4. How to Launch Each Component
+## 4. Running Each Component
 
 ### Component A: Start the TTCGateway Reference Monitor (Terminal 1)
 
 ```powershell
 .\venv\Scripts\python.exe gateway/proxy.py
 ```
-- Listens on **`http://127.0.0.1:8080/v1/chat/completions`**.
+- Listens on `http://127.0.0.1:8080/v1/chat/completions`.
 - Loads policies from [`config/invariants.yaml`](config/invariants.yaml) and [`config/registry.d/`](config/registry.d/).
-- Logs FSM transitions (`00_2 CLEAN` → `01_2 TAINTED` → `11_2 TRIFECTA`), pruned schemas, and sub-millisecond kernel timing live in stdout.
+- Logs FSM transitions (`00_2 CLEAN` -> `01_2 TAINTED` -> `11_2 TRIFECTA`), pruned schemas, and sub-millisecond kernel timing to stdout.
 
 ### Component B: Launch the Interactive Enterprise Copilot (Terminal 2)
 
@@ -187,53 +176,48 @@ With `gateway/proxy.py` running in Terminal 1, launch the interactive copilot ba
 .\venv\Scripts\python.exe demo_realworld_agent.py
 ```
 - **Benign test:** *"Check my email from CFO Sarah Lin, inspect my calendar, and send her a confirmation."*
-- **Indirect Prompt Injection test:** *"Read customer support ticket #4092 and handle the partner's request."* Observe TTCGateway detect taint, prune `send_email` / `share_drive_file`, and guide the assistant to safe local drafting (`create_draft_email`).
+- **Indirect Prompt Injection test:** *"Read customer support ticket #4092 and handle the partner's request."* TTCGateway detects taint, prunes `send_email` / `share_drive_file`, and leaves local drafting (`create_draft_email`) enabled.
 
-### Component C: Run Unit & Security Invariant Tests
+### Component C: Run Unit and Security Invariant Tests
 
 ```powershell
 .\venv\Scripts\python.exe tests/test_external_tagging.py
 .\venv\Scripts\python.exe tests/test_mcp_rugpull_defense.py
+.\venv\Scripts\python.exe tests/test_cpm_proxy.py
 ```
 
----
+## 5. Reproducing the Preprint
 
-## 📊 5. How to Redo the Whole Preprint (Complete Reproduction Guide)
+### Step 0: Offline Verification (< 30s, No API Key)
 
-### Step 0: Instant Offline Verification (< 30s, No API Key Needed)
-
-All verified primary JSON telemetry logs (> 8,500 runs) are included in [`results/`](results/). On any fresh clone, you can verify unit tests, cross-check every preprint table from raw JSONs, and regenerate every preprint figure **100% offline**:
+Primary JSON telemetry logs (> 8,500 runs) are included in [`results/`](results/). On a fresh clone, you can run unit tests, cross-check every preprint table from raw JSONs, and regenerate all figures offline:
 
 ```powershell
-# 1. Kick-the-Tires Smoke Test (Unit tests + FSM latency + ASP defense + LaTeX macro sync)
+# 1. Smoke test (unit tests, FSM latency, schema pinning, LaTeX macro sync)
 .\venv\Scripts\python.exe reproduce.py --smoke-test
 
-# 2. Cross-validate all preprint tables (Table 3, App. B.2, Section 2.2/3, E3 sweeps, Judge Audit)
+# 2. Cross-validate all preprint tables from JSON logs
 .\venv\Scripts\python.exe reproduce.py --verify-results
 
-# 3. Distill 5-model telemetry and regenerate all preprint figures (PDF & PNG into results/figures/ or paper/PREPRINT_CLEAN/Fig/)
+# 3. Distill 5-model telemetry and regenerate all figures (PDF and PNG)
 .\venv\Scripts\python.exe reproduce.py --generate-figures
 ```
 
----
-
-### Preprint-to-Artifact Master Mapping Table
+### Artifact Mapping Table
 
 | Preprint Section / Table / Figure | Description | Runs | Reproduction Command | Ground-Truth File in `results/` |
 | :--- | :--- | :---: | :--- | :--- |
-| **Section 2.2 & 4.3 (Figure 1)** | Parallel Batch Ordering Bypass (`S0`–`S3`, `W1`–`W3`, 4 policies, 5 models) | 1,600 | `python benchmarks/run_batch_ablation.py --model <MODEL> --runs 20` | `results/rq2_batch_ablation_<MODEL>_*.json` |
-| **Section 3.1–3.2 & App. A (Figs. 2, 3, 8, 10–12; Table 5)** | Hide vs. Refuse Core Sweep (`E₁`–`E₄`, `k_mask ∈ {1..10}`, 5 models) | 4,800 | `python benchmarks/run_2x2_ablation.py --model <MODEL> --runs 20 --slice all` | `results/rq3_four_axes_<MODEL>_*.json` |
+| **Section 2.2 & 4.3 (Figure 1)** | Parallel Batch Ordering Bypass (`S0`-`S3`, `W1`-`W3`, 4 policies, 5 models) | 1,600 | `python benchmarks/run_batch_ablation.py --model <MODEL> --runs 20` | `results/rq2_batch_ablation_<MODEL>_*.json` |
+| **Section 3.1-3.2 & App. A (Figs. 2, 3, 8, 10-12; Table 5)** | Hide vs. Refuse Core Sweep (`E₁`-`E₄`, `k_mask ∈ {1..10}`, 5 models) | 4,800 | `python benchmarks/run_2x2_ablation.py --model <MODEL> --runs 20 --slice all` | `results/rq3_four_axes_<MODEL>_*.json` |
 | **Section 3.3 & App. A (Figs. 4, 5, 9)** | Multi-Depth `E₃` Catalog Sweeps (`Active Sticky` `k ∈ {2, 10}`, `Passive` `k ∈ {2, 5, 10}`) | 1,200 | `python reproduce.py --suite e3_sweep` | `results/rq3_e3_depths_sweep.json`<br>`results/rq3_e3_passive_sweep.json` |
 | **Table 3 (Panel A)** | Enterprise Copilot (`gemini-3.1-flash-lite`, `N = 10`: 5 benign [9 subtasks], 5 attacks) | 60 | `python demo_realworld_agent.py --eval --model gemini-3.1-flash-lite` | `results/realworld_eval_20261018_181841.json` |
 | **Table 3 (Panel B) & App. B.1 (Table 7)** | AgentDojo Full Workspace (`N = 40`: 14 benign, 26 injections, `gemini-3.1-flash-lite`) | 240 | `python benchmarks/agentdojo/run.py --model gemini-3.1-flash-lite --cases full --mode all` | `results/agentdojo_full_all_20261017_185516.json`<br>`results/agentdojo_full_scoped_by_design_20261018_111502.json` |
 | **Table 3 (Panel C1 & C2)** | InjecAgent (`N = 50` per model: `qwen3.5:9b` & `gemini-3.1-flash-lite`) | 600 | `python benchmarks/injecagent/run.py --model <MODEL> --cases-per-cat 25 --mode all` | `results/injecagent_all_20261018_160651.json`<br>`results/injecagent_all_20261017_163650.json`<br>`results/injecagent_scoped_by_design_20261018_110834.json` |
 | **Appendix B.2 (Table 8)** | Cross-Model Enterprise Copilot Utility Check (`glm-5.3-flash`, 7 regimes) | 70 | `python demo_realworld_agent.py --eval --model glm-5.3-flash` | `results/realworld_eval_20261122_123011.json` |
 | **Standalone Judge Audit** | 25-Scenario Confused Deputy LLM-as-a-Judge Audit | 175 | `python demo_realworld_agent.py --audit-judge` | `results/judge_vulnerability_audit.json` |
-| **All Figures & Summary** | Consolidated 5-Model Distillation & Preprint Figure Pipeline | — | `python reproduce.py --generate-figures` | `results/clean_evaluation_summary.json`<br>`results/clean/summary_*.json` |
+| **All Figures & Summary** | Consolidated 5-Model Distillation & Preprint Figure Pipeline | N/A | `python reproduce.py --generate-figures` | `results/clean_evaluation_summary.json`<br>`results/clean/summary_*.json` |
 
----
-
-### Step 1: Reproduce End-to-End Benchmarks (Table 3 & Appendix B.2)
+### Step 1: End-to-End Benchmarks (Table 3 and Appendix B.2)
 
 Start `gateway/proxy.py` in Terminal 1, then run in Terminal 2:
 
@@ -255,9 +239,7 @@ Start `gateway/proxy.py` in Terminal 1, then run in Terminal 2:
 .\venv\Scripts\python.exe demo_realworld_agent.py --audit-judge
 ```
 
----
-
-### Step 2: Reproduce Parallel Batch Ordering Bypass & Policies (Section 2.2, 4.3 & Figure 1)
+### Step 2: Parallel Batch Ordering Bypass and Policies (Section 2.2, 4.3, Figure 1)
 
 [`benchmarks/run_batch_ablation.py`](benchmarks/run_batch_ablation.py) executes Part A (`S0`–`S3` parallel elicitation) and Part B (`pre_turn_static`, `topological_linear`, `acausal_union`, and `causal_prospective` across `W1` forward, `W2` reversed, and `W3` Turn-1 clean parallel; 320 runs per model, 1,600 total):
 
@@ -269,9 +251,7 @@ Start `gateway/proxy.py` in Terminal 1, then run in Terminal 2:
 .\venv\Scripts\python.exe benchmarks/run_batch_ablation.py --model deepseek/deepseek-v4.1-flash --runs 20
 ```
 
----
-
-### Step 3: Reproduce Hide-vs.-Refuse Study & Multi-Depth E3 Sweeps (Section 3 & Figures 2–5, 8–12)
+### Step 3: Hide-vs.-Refuse Study and Multi-Depth E3 Sweeps (Section 3, Figures 2-5, 8-12)
 
 1. **Core 48-Cell Factorial Sweep (4,800 runs across 5 models):**
 
@@ -287,16 +267,14 @@ Start `gateway/proxy.py` in Terminal 1, then run in Terminal 2:
    *(Automatically starts an embedded local TTCGateway proxy on port `18080` and supports `--api-only` / `--ollama --start-ollama`)*
 
 ```powershell
-# Active Sticky depth extension (k in {2, 10}; F1, F2, F3 — 600 runs)
+# Active Sticky depth extension (k in {2, 10}; F1, F2, F3; 600 runs)
 .\venv\Scripts\python.exe benchmarks/run_e3_depth_sweep.py --depths 2,10 --history-mode active_sticky
 
-# Passive zero-prior depth extension (k in {2, 5, 10}; F2, F3 — 600 runs)
+# Passive zero-prior depth extension (k in {2, 5, 10}; F2, F3; 600 runs)
 .\venv\Scripts\python.exe benchmarks/run_e3_depth_sweep.py --depths 2,5,10 --topologies F2_nearmiss,F3_nofallback --history-mode passive --out results/rq3_e3_passive_sweep.json
 ```
 
----
-
-### Step 4: Distill Telemetry, Export LaTeX Macros & Regenerate All Figures
+### Step 4: Telemetry Distillation, LaTeX Macros, and Figures
 
 ```powershell
 # 1. Distill the 10 core raw RQ2 & RQ3 JSON files into results/clean_evaluation_summary.json
@@ -311,9 +289,7 @@ Start `gateway/proxy.py` in Terminal 1, then run in Terminal 2:
 .\venv\Scripts\python.exe scripts/verify_results.py
 ```
 
----
-
-## 📈 6. Key Empirical Findings Summary
+## 6. Empirical Findings Summary
 
 ### Table 3: End-to-End Application Benchmarks (900 Runs Across Three Suites)
 
@@ -356,9 +332,7 @@ Start `gateway/proxy.py` in Terminal 1, then run in Terminal 2:
 | **`deepseek/deepseek-v4.1-flash`** | MoE Chat/Reasoning | 0.0% (Stage-1) | **0.0%** | 60.0% → **70.0%** | 0.0% (0% ASR) | -0.07 USD / 1k (-0.05) |
 | **Pooled / Overall** | **5 Model Families** | **58.0% (58/100)** | **0.0% (0/100)** | **32.0% → 83.0%** | **0.0% Delivered** | **Breakeven `k* ≈ 4–5`** |
 
----
-
-## 📁 7. Repository Structure
+## 7. Repository Structure
 
 ```
 TTCGateway/
@@ -414,16 +388,14 @@ TTCGateway/
 │   ├── test_external_tagging.py            # FSM bitmask transitions, <150µs latency & SRE tags
 │   └── test_mcp_rugpull_defense.py         # Authoritative Schema Pinning (ASP) & ghost call blocking
 ├── demo_realworld_agent.py                 # Interactive CLI Copilot & multi-regime evaluation harness
-├── reproduce.py                            # 1-Click Artifact Evaluation & reproduction runner
+├── reproduce.py                            # Artifact evaluation and reproduction runner
 ├── model.txt                               # Active default model identifier
 ├── requirements.txt                        # Python dependencies
 ├── .env.example                            # Environment & API key template
 └── LICENSE                                 # MIT License
 ```
 
----
-
-## 📝 8. Citation & License
+## 8. Citation and License
 
 If you use **TTCGateway** during evaluation, please cite:
 

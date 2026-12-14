@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-========================================================================================
- TTCGATEWAY : EMPIRICAL BENCHMARK RESULT VERIFICATION
- Reads raw JSON telemetry from results/ and prints verified paper tables directly to stdout.
-========================================================================================
+TTCGateway empirical benchmark result verification.
+Reads raw JSON telemetry from results/ and prints paper tables to stdout.
 """
 
 import os

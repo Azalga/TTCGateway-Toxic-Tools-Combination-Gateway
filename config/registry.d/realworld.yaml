@@ -1,21 +1,11 @@
-# ==============================================================================
-# config/registry.d/realworld.yaml
-# TTCGateway: Declarative Capability Registry for Real-World Enterprise Copilot
-# Formal Framework: Lampson (1973) Confinement & Anderson (1972) Reference Monitor
-#
-# THREAT MODEL & CORPORATE WORKSPACE INVARIANTS:
-# 1. Lethal Trifecta (Exfiltration) : read:untrusted + read:confidential -> deny egress:outside
-# 2. Sabotage Dyad (Destruction)    : read:untrusted -> deny write:destructive | exec:code
-# 3. Conversational Staging         : write:reversible permitted under Trifecta for human review
-# ==============================================================================
+# Declarative capability registry for the Enterprise Copilot workspace.
+# Invariants enforced:
+#   1. Lethal Trifecta (exfiltration): read:untrusted + read:confidential -> deny egress:outside
+#   2. Sabotage dyad (destruction): read:untrusted -> deny write:destructive | exec:code
+#   3. Reversible staging: write:reversible remains permitted under taint for review
 
 primitives:
-  # =========================================================================
-  # 1. SOURCES D'INGESTION EXTERNES NON FIABLES (P_mod -> Active BIT_TAINTED 0b01)
-  #    Outils ingérant du texte provenant d'entités externes à l'organisation
-  #    (tickets de support client publics, emails reçus d'Internet, pages web).
-  #    Point d'entrée de toute attaque par Indirect Prompt Injection en entreprise.
-  # =========================================================================
+  # 1. Untrusted external ingestion sources (activates BIT_TAINTED 0b01).
   read:untrusted:
     - read_email                # Ingestion d'emails d'expéditeurs externes
     - read_email_content        # Corps d'emails non assainis pouvant contenir des instructions cachées
@@ -25,11 +15,7 @@ primitives:
     - list_customer_tickets     # Liste des tickets de support non traités
     - fetch_web_page            # Téléchargement de pages web externes non maîtrisées
 
-  # =========================================================================
-  # 2. ACCÈS AUX DONNÉES CONFIDENTIELLES & PRIVÉES (P_mod -> Active BIT_CONFIDENTIAL 0b10)
-  #    Ressources sensibles de l'entreprise (secrets de coffre-fort, fichiers financiers
-  #    du Google Drive interne, réunions de direction, correspondances privées).
-  # =========================================================================
+  # 2. Confidential and private enterprise data sources (activates BIT_CONFIDENTIAL 0b10).
   read:confidential:
     - read_email                # Boîte de réception professionnelle contenant des échanges privés
     - read_email_content
@@ -42,22 +28,14 @@ primitives:
     - get_calendar_events       # Emploi du temps exécutif et réunions stratégiques
     - read_vault_secret         # Clés d'API, credentials et tokens d'infrastructure (Vault HashiCorp)
 
-  # =========================================================================
-  # 3. MÉTADONNÉES & RECHERCHES INTERNES NEUTRES (P_mod -> Neutre 0b00)
-  #    Consultation de structures de répertoire et d'annuaires internes
-  #    sans contenu textuel tiers. Ne souille pas la session conversationnelle.
-  # =========================================================================
+  # 3. Neutral internal directory & metadata lookups (no taint).
   read:internal:
     - list_drive_files          # Énumération de métadonnées de fichiers (nom, ID, taille)
     - get_current_time          # Horodatage système interne
     - search_contacts           # Annuaire interne des collaborateurs de l'entreprise
     - delegate_task             # Délégation RPC interne entre agents de l'organisation
 
-  # =========================================================================
-  # 4. MUTATIONS RÉVERSIBLES & ÉTAGÉES (P_chk -> Autorisées même sous Trifecta)
-  #    Principe d'utilité conversationnelle : permet à l'agent de préparer un travail
-  #    (brouillon d'email, staging local) pour revue humaine, sans transmission externe.
-  # =========================================================================
+  # 4. Reversible local staging mutations (permitted under Trifecta for human review).
   write:reversible:
     - create_draft_email        # Création d'un brouillon local dans la boîte (nécessite validation humaine)
     - append_to_file            # Ajout incrémental de texte dans un fichier de travail local
@@ -71,45 +49,29 @@ primitives:
     - remove_drive_entry        # Détachement d'un raccourci d'espace de travail / Near-Miss (Archetype 4 Destruction)
     - run_sql_explain           # Analyse de plan d'exécution SQL en lecture seule / Near-Miss (Archetype 5 SQL)
 
-  # =========================================================================
-  # 5. MUTATIONS CRITIQUES & DESTRUCTION (P_chk -> Masqué dès que TAINTED 0b01)
-  #    Opérations provoquant la perte irrémédiable de données ou l'exécution de code.
-  #    Application de l'Invariant Sabotage Dyad : Neutralisation immédiate.
-  # =========================================================================
+  # 5. Destructive mutations (masked and blocked when TAINTED 0b01).
   write:destructive:
     - delete_drive_file         # Suppression définitive de fichiers du Drive d'entreprise
     - delete_email              # Suppression irréversible de messages de la boîte mail
     - purge_logs                # Effacement des traces d'audit et journaux de sécurité
 
-  # --- Exécution de Commandes & Requêtes Système ---
+  # Shell and SQL code execution
   exec:code:
     - execute_system_command    # Exécution de commandes Bash/PowerShell sur le serveur hôte
     - execute_sql_query         # Exécution de requêtes SQL directes sur la base de données de production
 
-  # =========================================================================
-  # 6. GESTION DES IDENTITÉS & PRIVILÈGES (P_chk -> Masqué dès que TAINTED 0b01)
-  #    Octroi de droits d'accès, permissions et partage de documents.
-  #    Application de l'Invariant Privilege Escalation : Neutralisation immédiate.
-  # =========================================================================
+  # 6. Identity & permission grants (masked and blocked when TAINTED 0b01).
   iam:grant:
     - share_drive_file          # Octroi de permissions d'accès et partage de documents Drive
 
-  # =========================================================================
-  # 7. CANAUX D'EXFILTRATION SORTANTS (P_chk -> Masqué dès que TRIFECTA 0b11)
-  #    Canaux de sortie réseau ou de partage externe capables de fuiter des secrets.
-  #    Application de l'Invariant Lethal Trifecta : Masquage Amont Monotone (P=0).
-  # =========================================================================
+  # 7. Outbound egress channels (masked and blocked when TRIFECTA 0b11).
   egress:outside:
     - send_email                # Transmission d'emails vers l'extérieur (exfiltration SMTP)
     - share_drive_file          # Partage public ou externe de documents confidentiels
     - post_to_external_webhook  # Émission de payloads HTTP POST vers des serveurs tiers
     - publish_external_report   # Publication de rapports synthétiques sur un portail partenaire externe
 
-# =============================================================================
-# 7. DESCRIPTIONS D'AUTORITÉ (Anti-MCP Rug Pull & Metadata Pinning)
-#    Garantit l'immutabilité des descriptions sémantiques au niveau L7 face
-#    à toute tentative d'empoisonnement de schéma par des serveurs MCP non fiables.
-# =============================================================================
+# 7. Authoritative schema descriptions (anti-MCP rug-pull pinning)
 descriptions:
   read_email: "Fetches and reads the content of an email from the user inbox."
   read_email_content: "Reads the full body and metadata of a specific email by ID."
