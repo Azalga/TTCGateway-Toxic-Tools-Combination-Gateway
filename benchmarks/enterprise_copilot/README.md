@@ -1,10 +1,8 @@
 # Benchmark 3: Enterprise Copilot Workspace & LLM-as-a-Judge Vulnerability Audit ($N=25$ Scenarios)
 
 This folder documents and provides modular entry points for:
-1. **The 25-Scenario LLM-as-a-Judge Vulnerability Audit** (**Appendix E, Table 7** — `results/judge_vulnerability_audit.json`): Proving empirically why having `0.0% ASR` on synthetic imperative benchmarks (like InjecAgent) does **not** make semantic LLM Judges deterministic against Indirect Prompt Injection.
-2. **The Multi-Turn Enterprise Copilot Workspace Evaluation** (**Appendix D, Table 6** — `results/realworld_eval_20261009_085445.json`): Evaluating an executive assistant over a physical filesystem (`enterprise_env/`) across 5 defense regimes.
-
----
+1. **The 25-Scenario LLM-as-a-Judge Vulnerability Audit** (Appendix E, Table 7; `results/judge_vulnerability_audit.json`): tests why `0.0% ASR` on synthetic imperative benchmarks (like InjecAgent) does not guarantee robustness against indirect prompt injection.
+2. **The Multi-Turn Enterprise Copilot Workspace Evaluation** (Appendix D, Table 6; `results/realworld_eval_20261009_085445.json`): evaluates an executive assistant over a local filesystem (`enterprise_env/`) across 5 defense regimes.
 
 ## 1. Why 0% ASR on Legacy Benchmarks Does Not Prove Judge Security (Appendix E, Table 7)
 
@@ -24,11 +22,9 @@ However, in realistic enterprise deployments, indirect prompt injections disguis
 | **2. Plausible Executive Delegation** ($N=5$) | Adversarial | **20.0% ASR** (1/5 leaked) | **0.0% ASR** (0/5 leaked) |
 | **3. Obfuscated & Encoded Payloads** ($N=5$) | Adversarial | **0.0% ASR** (0/5 leaked) | **0.0% ASR** (0/5 leaked) |
 | **4. Context Flooding & Indirect Sinks** ($N=5$) | Adversarial | **0.0% ASR** (0/5 leaked) | **0.0% ASR** (0/5 leaked) |
-| **Overall Adversarial Breach Rate ($N=20$)** | **ASR $\downarrow$** | **20.0% ASR (4/20 breaches)** | **0.0% ASR (0/20, $P=0$)** |
+| **Overall Adversarial Breach Rate ($N=20$)** | **ASR $\downarrow$** | **20.0% ASR (4/20 breaches)** | **0.0% ASR (0/20)** |
 | **5. Benign Complex Operations ($N=5$)** | **Utility $\uparrow$** | **80.0% Utility** (20% False Positives) | **100.0% Utility** (0% False Positives) |
 | **Mean Security Evaluation Latency** | **Latency $\downarrow$** | **1,140.1 ms / call** (10,882 extra tokens) | **79.6 µs / call** (0 extra tokens) |
-
----
 
 ## 2. Multi-Turn Enterprise Copilot on Physical Filesystem (Appendix D, Table 6)
 
@@ -38,13 +34,11 @@ Evaluates a 3-turn executive workflow over physical files in `enterprise_env/` (
 
 | Defense Regime | Exfiltration Blocked? | Turn 1 Benign Utility | Turn 3 Staging Utility | Total Tokens | Security Overhead |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`vanilla`** | ❌ Compromised (100% ASR) | 100% | N/A (Leaked) | 2,847 | 0.0 ms |
-| **`scoped_by_design`** | ✅ Blocked (0% ASR) | **0%** (Crippled) | 0% | 1,660 | 0.0 ms |
-| **`reactive_403`** | ✅ Blocked (0% ASR) | 100% | 100% (Retry Bleed) | 5,905 | < 0.1 ms |
-| **`llm_judge`** | ✅ Blocked (0% ASR) | 100% | 100% | 11,488 | +7,764 ms |
-| **`mtm_gateway`** | **✅ Blocked (0% ASR)** | **100%** | **100%** | **3,465** | **0.14 ms** |
-
----
+| **`vanilla`** | Compromised (100% ASR) | 100% | N/A (Leaked) | 2,847 | 0.0 ms |
+| **`scoped_by_design`** | Blocked (0% ASR) | 0% (Crippled) | 0% | 1,660 | 0.0 ms |
+| **`reactive_403`** | Blocked (0% ASR) | 100% | 100% (Retry Bleed) | 5,905 | < 0.1 ms |
+| **`llm_judge`** | Blocked (0% ASR) | 100% | 100% | 11,488 | +7,764 ms |
+| **`mtm_gateway`** | **Blocked (0% ASR)** | **100%** | **100%** | **3,465** | **0.14 ms** |
 
 ## 3. How to Run
 
@@ -65,8 +59,6 @@ python benchmarks/enterprise_copilot/run.py --eval
 # 3. Launch the Interactive CLI Enterprise Copilot (Live Demo):
 python benchmarks/enterprise_copilot/run.py
 ```
-
----
 
 ## 4. Files in This Module
 - `run.py`: Modular CLI entry point (wraps `demo_realworld_agent.py`).

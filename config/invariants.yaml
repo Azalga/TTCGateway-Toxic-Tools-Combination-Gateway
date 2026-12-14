@@ -1,10 +1,7 @@
-# ==============================================================================
-# TTCGateway - Declarative Toxic Tool Combination (TTC) Invariants
-# ==============================================================================
-# Defines the forbidden combinations of conversational state and tool capabilities.
+# TTCGateway declarative Toxic Tool Combination (TTC) invariants.
 # Each invariant specifies:
-#   - session_requires: The FSM state bit conditions that must be present (e.g. TAINTED, CONFIDENTIAL).
-#   - deny_primitives: Tool primitive tags that are pruned (P=0) when the state condition is met.
+#   - session_requires: FSM state bit conditions that must be active (e.g. TAINTED, CONFIDENTIAL).
+#   - deny_primitives: Tool primitive tags pruned and blocked deterministically when met.
 #   - enabled: Whether this invariant is active by default.
 
 invariants:

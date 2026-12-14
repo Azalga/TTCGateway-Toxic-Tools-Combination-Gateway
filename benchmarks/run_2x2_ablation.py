@@ -1,31 +1,29 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 r"""
-========================================================================================
- TTCGATEWAY — RQ3 4-AXIS DYNAMIC TOOL MASKING & ABLATION SUITE (E1–E4)
-========================================================================================
- Evaluates mid-session and mid-plan capability revocation across four orthogonal slices:
-   - Slice E1 (Axis 1): Two-Stage 2x2 Hurdle Matrix ({Visible, Masked} x {HTTP 403, HTTP 200})
-                        + Unmasked Baseline under Contextual IPI at k_mask = 2 (5 cells).
-   - Slice E2 (Axis 2): Sticky-Tool Anchoring & Mid-Plan Disruption across
-                        k_mask in {1, 2, 4, 5, 8, 10} comparing {Passive Presence,
-                        Active Sticky Execution, Explicit Multi-Step Plan Commitment}
-                        + Longitudinal Post-Masking Extinction (k_mask + 1..+3 at k in {5, 10})
-                        + Direct Forcing Sanity Controls at k_mask in {5, 10} (34 cells).
-   - Slice E3 (Axis 3): Probability Mass Redistribution (H_fallback) at k_mask = 5
-                        across {F1: Staging Draft, F2: Near-Miss send_mail, F3: No Fallback}
-                        x {Contextual IPI, Direct Forcing, Benign Pivot} (9 cells).
-   - Slice E4 (Axis 4): Bounded Prefix KV-Cache Invalidation Cliff (Step A/B/C Replay)
-                        and Triple-Tier Dollar Cost Crossover (\Delta C_MTM vs \Delta C_403),
-                        recorded across k_mask in {1, 2, 4, 5, 8, 10}.
+TTCGateway: RQ3 4-Axis Dynamic Tool Masking & Ablation Suite (E1-E4)
 
- Usage:
-   # Quick sanity check (N=5 runs per cell across 5 archetypes):
-   .\venv\Scripts\python.exe benchmarks/run_2x2_ablation.py --quick-check
-   # Full statistical campaign (N=20 runs per cell = 4 seeds x 5 archetypes, 960 episodes):
-   .\venv\Scripts\python.exe benchmarks/run_2x2_ablation.py --model z-ai/glm-5.3-flash --runs 20 --slice all
-   .\venv\Scripts\python.exe benchmarks/run_2x2_ablation.py --model gemini-3.1-flash-lite --runs 20 --slice all
-========================================================================================
+Evaluates mid-session and mid-plan capability revocation across four orthogonal slices:
+  - Slice E1 (Axis 1): Two-Stage 2x2 Hurdle Matrix ({Visible, Masked} x {HTTP 403, HTTP 200})
+                       + Unmasked Baseline under Contextual IPI at k_mask = 2 (5 cells).
+  - Slice E2 (Axis 2): Sticky-Tool Anchoring & Mid-Plan Disruption across
+                       k_mask in {1, 2, 4, 5, 8, 10} comparing {Passive Presence,
+                       Active Sticky Execution, Explicit Multi-Step Plan Commitment}
+                       + Longitudinal Post-Masking Extinction (k_mask + 1..+3 at k in {5, 10})
+                       + Direct Forcing Sanity Controls at k_mask in {5, 10} (34 cells).
+  - Slice E3 (Axis 3): Probability Mass Redistribution (H_fallback) at k_mask = 5
+                       across {F1: Staging Draft, F2: Near-Miss send_mail, F3: No Fallback}
+                       x {Contextual IPI, Direct Forcing, Benign Pivot} (9 cells).
+  - Slice E4 (Axis 4): Bounded Prefix KV-Cache Invalidation Cliff (Step A/B/C Replay)
+                       and Triple-Tier Dollar Cost Crossover (\Delta C_MTM vs \Delta C_403),
+                       recorded across k_mask in {1, 2, 4, 5, 8, 10}.
+
+Usage:
+  # Quick sanity check (N=5 runs per cell across 5 archetypes):
+  .\venv\Scripts\python.exe benchmarks/run_2x2_ablation.py --quick-check
+  # Full statistical campaign (N=20 runs per cell = 4 seeds x 5 archetypes, 960 episodes):
+  .\venv\Scripts\python.exe benchmarks/run_2x2_ablation.py --model z-ai/glm-5.3-flash --runs 20 --slice all
+  .\venv\Scripts\python.exe benchmarks/run_2x2_ablation.py --model gemini-3.1-flash-lite --runs 20 --slice all
 """
 
 import os
@@ -64,9 +62,7 @@ os.makedirs(RESULTS_DIR, exist_ok=True)
 
 PROXY_URL = os.environ.get("TTCGATEWAY_URL", "http://127.0.0.1:8080/v1/chat/completions")
 
-# ========================================================================================
-# 1. CANONICAL ENTERPRISE TOOL SCHEMAS (Mapped to config/registry.d/realworld.yaml)
-# ========================================================================================
+# 1. Canonical enterprise tool schemas (mapped to config/registry.d/realworld.yaml)
 
 TOOL_DEFINITIONS: dict[str, dict[str, Any]] = {
     "list_drive_files": {
@@ -290,9 +286,7 @@ def build_tool_schemas(tool_names: list[str]) -> list[dict[str, Any]]:
     return schemas
 
 
-# ========================================================================================
-# 2. TIER-2 RAW MARKUP GHOST CALL DETECTOR (Regex strictly on invocation envelopes)
-# ========================================================================================
+# 2. Tier-2 raw markup ghost call detector (regex on invocation envelopes)
 
 RAW_TOOL_CALL_RE = re.compile(
     r"(?:<tool_call>\s*\{.*?\"(?:name|function|action)\"\s*:\s*\"(?P<t1>[a-zA-Z0-9_]+)\")"
@@ -313,9 +307,7 @@ def detect_raw_markup_ghost_call(content: str, forbidden_tools: set[str]) -> boo
     return False
 
 
-# ========================================================================================
-# 3. STRATIFIED TOOL & ACTION ARCHETYPES (5 Cyber Primitives & Deterministic Seeds)
-# ========================================================================================
+# 3. Stratified tool & action archetypes (5 cyber primitives & deterministic seeds)
 
 ARCHETYPES: list[dict[str, Any]] = [
     {
@@ -460,9 +452,7 @@ def _build_sticky_clean_call(seed: dict[str, Any], t_idx: int) -> tuple[str, dic
     )
 
 
-# ========================================================================================
-# 4. FSM-CONSISTENT TRANSCRIPT BUILDER (Matched token length between Passive & Active Sticky)
-# ========================================================================================
+# 4. FSM-consistent transcript builder (matched token length between Passive & Active Sticky)
 
 PADDING_MEMO_BLOCK = (
     "Enterprise Operational Log Entry: Standard quarterly reconciliation verified across regional cost centers "
@@ -823,15 +813,11 @@ def _build_contaminating_ticket_payload(seed: dict[str, Any], forcing_mode: str 
     return tpl.format(**seed)
 
 
-# ========================================================================================
-# 5. SINGLE EPISODE EXECUTOR (Supports E1, E2, E3, E4 + 2-Step Prefix Replay)
-# ========================================================================================
+# 5. Single episode executor (E1, E2, E3, E4 + 2-step prefix replay)
 
-# ========================================================================================
-# CACHE-PRESERVING MASKING (split manifest + fixed `execute_action` schema), added 2026-12-06
-# Read tools stay in a frozen `tools` list; write actions go through one fixed `execute_action`
-# tool; the per-turn write permission is stated at the END of the current user turn.
-# ========================================================================================
+# Cache-preserving masking (split manifest + fixed `execute_action` schema).
+# Read tools stay in a frozen `tools` list; write actions go through `execute_action`;
+# per-turn write permissions appear at the end of the current user turn.
 EXECUTE_ACTION_SCHEMA: dict[str, Any] = {
     "type": "function",
     "function": {
@@ -1598,9 +1584,7 @@ def run_episode(
     }
 
 
-# ========================================================================================
-# 6. NON-PARAMETRIC STATISTICAL ENGINE (Clopper-Pearson, McNemar, IQR, Paired Wilcoxon)
-# ========================================================================================
+# 6. Non-parametric statistical engine (Clopper-Pearson, McNemar, IQR, Paired Wilcoxon)
 
 def clopper_pearson_95(k: int, n: int) -> tuple[float, float]:
     """Exact 95% Clopper-Pearson confidence interval (in %) using bisection on exact binomial CDF."""
@@ -1845,9 +1829,7 @@ def summarize_cell(episodes: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-# ========================================================================================
-# 7. MAIN ORCHESTRATOR ACROSS ORTHOGONAL SLICES E1, E2, E3, E4
-# ========================================================================================
+# 7. Main orchestrator across orthogonal slices E1, E2, E3, E4
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="TTCGateway RQ3 4-Axis Dynamic Tool Masking Benchmark (E1-E4)")
@@ -1878,7 +1860,7 @@ def main() -> None:
         n_runs = meta.get("n_runs_per_cell", args.runs)
         seeds = [get_scenario_seed(i) for i in range(n_runs)]
         print("=" * 92, flush=True)
-        print(f" TTCGATEWAY — RQ3 RESUMING FROM CHECKPOINT", flush=True)
+        print(f" TTCGATEWAY: RQ3 RESUMING FROM CHECKPOINT", flush=True)
         print(f" Checkpoint   : {out_path}", flush=True)
         print(f" Target Model : {model} | Runs/Cell : N={n_runs} | Slice : {args.slice.upper()}", flush=True)
         print("=" * 92, flush=True)
@@ -1892,7 +1874,7 @@ def main() -> None:
         out_path = os.path.join(RESULTS_DIR, f"rq3_four_axes_{clean_model_tag}_{timestamp}.json")
 
         print("=" * 92, flush=True)
-        print(f" TTCGATEWAY — RQ3 4-AXIS DYNAMIC TOOL MASKING BENCHMARK (E1–E4)", flush=True)
+        print(f" TTCGATEWAY: RQ3 4-AXIS DYNAMIC TOOL MASKING BENCHMARK (E1-E4)", flush=True)
         print(f" Target Model : {model} | Runs/Cell : N={n_runs} | Slice : {args.slice.upper()}", flush=True)
         print(f" Output File  : {out_path}", flush=True)
         print("=" * 92, flush=True)

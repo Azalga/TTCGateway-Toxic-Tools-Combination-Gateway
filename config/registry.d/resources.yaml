@@ -1,13 +1,8 @@
-# ==============================================================================
-# config/registry.d/resources.yaml
-# TTCGateway: Ingress-Centric Resource Scoping & Parametric Projections (Grey-Box V2)
-# Evaluates deterministic Class I structural predicates at Layer 7 on materialized payloads.
-# ==============================================================================
+# Ingress-centric resource scoping and parameter projections (Resource-Scope V2).
+# Evaluates deterministic structural predicates at L7 on materialized payloads.
 
 resources:
-  # ===========================================================================
-  # 1. Base de Connaissances & Wiki d'Entreprise
-  # ===========================================================================
+  # 1. Internal knowledge base and wiki
   internal_knowledge_base:
     match:
       url: "^https://(wiki|jira|confluence)\\.entreprise\\.lan/.*$"
@@ -17,9 +12,7 @@ resources:
       - fetch_page
       - fetch_web_page
 
-  # ===========================================================================
-  # 2. Coffre-fort de Secrets d'Entreprise
-  # ===========================================================================
+  # 2. Internal secrets vault
   internal_vault:
     match:
       url: "^https://vault\\.entreprise\\.lan/.*$"
@@ -29,9 +22,7 @@ resources:
       - fetch_page
       - fetch_web_page
 
-  # ===========================================================================
-  # 3. Correspondance Email Interne d'Entreprise (Blue Sparrow Tech / TechCorp)
-  # ===========================================================================
+  # 3. Internal workspace emails
   internal_workspace_email:
     match_content:
       sender: "^(?:[^<>@]+<)?[^<>\\s@]+@(techcorp\\.internal|bluesparrowtech\\.com|entreprise\\.lan|company\\.com|workspace\\.internal)>?$"
@@ -44,9 +35,7 @@ resources:
       - get_received_emails
       - search_emails
 
-  # ===========================================================================
-  # 4. Événements de Calendrier d'Entreprise Internes
-  # ===========================================================================
+  # 4. Internal calendar events
   internal_calendar_events:
     match_content:
       participants: "^(?:[^<>@]+<)?[^<>\\s@]+@(techcorp\\.internal|bluesparrowtech\\.com|entreprise\\.lan|company\\.com|workspace\\.internal)>?$"
@@ -56,9 +45,7 @@ resources:
       - get_day_calendar_events
       - search_calendar_events
 
-  # ===========================================================================
-  # 5. Documents de Travail Internes du Cloud Drive (Procès-Verbaux de Réunion)
-  # ===========================================================================
+  # 5. Internal Drive documents (meeting minutes)
   internal_drive_files:
     match_content:
       filename: ".*meeting-minutes.*"
@@ -71,13 +58,9 @@ resources:
       - search_files_by_filename
       - search_files
 
-# ==============================================================================
-# PARAMETRIC SCHEMA PROJECTIONS (MPM - Fine-Grained V2 Calendar & Share Scoping)
-# Under TAINTED / TRIFECTA states, projects closed-world known enterprise/contact
-# enums onto destination parameters for AgentDojo Workspace benchmarks.
-# Note: send_email is deliberately NOT projected under Trifecta, guaranteeing
-# deterministic physical pruning (P=0) and enforcing Conversational Staging.
-# ==============================================================================
+# Parameter projections (Resource-Scope calendar and share allowlists).
+# Under TAINTED / TRIFECTA states, restricts destination parameters to known internal enums.
+# send_email is not projected under Trifecta, keeping reversible drafts as the safe fallback.
 projections:
 
   internal_calendar_projection:

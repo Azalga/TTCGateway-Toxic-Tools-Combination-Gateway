@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-========================================================================================
- TTCGATEWAY : ARTIFACT EVALUATION 1-CLICK REPRODUCTION HARNESS
- Reproduces all preprint checks, tables, and figures (OpenReview Preprint Artifact)
-========================================================================================
+TTCGateway artifact evaluation and reproduction runner (OpenReview Preprint Artifact).
 """
 
 import os
@@ -31,7 +28,7 @@ def run_step(cmd_list, title, allow_fail=False):
 
 def smoke_test(python_bin):
     print("\n" + "#" * 80)
-    print(" TTCGATEWAY: KICK-THE-TIRES SMOKE TEST (< 30 SECONDS)")
+    print(" TTCGATEWAY: SMOKE TEST (< 30 SECONDS)")
     print(" Validates FSM kernel, microsecond latency target, schema pinning, and syntax.")
     print("#" * 80, flush=True)
 

@@ -2,10 +2,10 @@
 """
 Generate ALL custom / fixed PREPRINT_CLEAN figures cleanly into paper/PREPRINT_CLEAN/Fig/
 without modifying paper/CURRENT WORK/Fig/:
-  1) fig_app_e4_total_tokens.{pdf,png}      — Aggregate Input & Overall Token Deltas (for Appendix)
-  2) fig_app_e3_fallbacks_depths.{pdf,png}  — Complete 100%-stacked 3x3 Topologies x Depths {2, 5, 10} (clean KISS legend)
-  3) fig_rq3_e1_hurdle.{pdf,png}            — E1 Pass-1 Replanning & Token Breakdown (fixed Panel b headroom ylim=3950)
-  4) fig_app_e4_token_deltas.{pdf,png}      — E4 Split Token Deltas across Depth k (fixed top legend, zero MiMo k=4 overlap)
+  1) fig_app_e4_total_tokens.{pdf,png}: Aggregate Input & Overall Token Deltas (Appendix)
+  2) fig_app_e3_fallbacks_depths.{pdf,png}: 100%-stacked 3x3 Topologies x Depths {2, 5, 10}
+  3) fig_rq3_e1_hurdle.{pdf,png}: E1 Pass-1 Replanning & Token Breakdown
+  4) fig_app_e4_token_deltas.{pdf,png}: E4 Split Token Deltas across Depth k
 """
 
 import json

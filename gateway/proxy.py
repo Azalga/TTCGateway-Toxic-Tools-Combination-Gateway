@@ -39,10 +39,8 @@ OPENROUTER_SLUG_MAP = {
 
 def resolve_upstream(model_name: str) -> tuple[str, dict, bool]:
     """
-    Dynamically resolve upstream inference endpoint, headers, and cloud status.
-    Enables seamless co-existence of local open-weights backends (Ollama: qwen, llama)
-    and cloud API backends (Google AI Studio, OpenRouter, DeepSeek, Z.ai)
-    within the same proxy instance and benchmark execution.
+    Resolve upstream inference endpoint, headers, and cloud flag from the model name,
+    supporting local open-weight backends (Ollama) and cloud APIs (Google, OpenRouter, DeepSeek, Z.ai).
     """
     model_clean = (model_name or "").lower().strip()
     
@@ -597,9 +595,7 @@ def check_admin_auth(request: Request) -> bool:
     auth = request.headers.get("x-admin-key") or request.headers.get("authorization", "").replace("Bearer ", "").strip()
     return auth == ADMIN_API_KEY
 
-# ==============================================================================
-# ADMIN CONTROL PLANE: DYNAMIC EXTERNAL POLICY TAGS (QUARANTINE, READ-ONLY, ETC.)
-# ==============================================================================
+# Admin control plane: dynamic external policy tags (quarantine, read-only, etc.)
 @app.get("/v1/admin/tags")
 async def get_admin_tags():
     """Inspect active global and session-specific external policy tags in real time."""
@@ -700,9 +696,7 @@ async def delete_admin_tags(request: Request):
         "all_sessions_cleared": clear_sessions
     })
 
-# ==============================================================================
-# ADMIN CONTROL PLANE: DYNAMIC DECLARATIVE TTC INVARIANTS SELECTION
-# ==============================================================================
+# Admin control plane: dynamic TTC invariants selection
 @app.get("/v1/admin/policies")
 async def get_admin_policies():
     """Inspect all registered Toxic Tool Combination invariants and their global/session activation status."""

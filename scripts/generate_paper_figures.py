@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """
-TTCGateway Publication Graphics Generator (Top-Tier Academic Standard - USENIX Security)
-Directly consumes the lightweight, git-friendly summary in results/clean_evaluation_summary.json (~16 KB).
-Generates in < 1 second:
- - Figure 1 (Main Body, Full Width): RQ2 Multi-Tool Batching Elicitation & Linear Collapse
- - Figure 2 (Main Body, Single Column): RQ3 E1 Dynamic Replanning & Stacked Token Breakdown (Mean)
- - Figure 3 (Main Body, Single Column): RQ3 Limits (History-Induced Ghost Calls & FinOps Breakeven)
- - Figure 4 (Appendix, Single Column): RQ3 E3 Action Space Redistribution across all 5 models
- - Figure 5 (Appendix, Full Width): RQ3 E4 Raw Token Deltas across Depth k
+TTCGateway publication figures generator.
+Reads results/clean_evaluation_summary.json and writes PDF/PNG figures for:
+ - Figure 1 (Main Body): RQ2 Multi-Tool Batching Elicitation & Linear Collapse
+ - Figure 2 (Main Body): RQ3 E1 Dynamic Replanning & Stacked Token Breakdown (Mean)
+ - Figure 3 (Main Body): RQ3 Limits (History-Induced Ghost Calls & FinOps Breakeven)
+ - Figure 4 (Appendix): RQ3 E3 Action Space Redistribution across all 5 models
+ - Figure 5 (Appendix): RQ3 E4 Raw Token Deltas across Depth k
 """
 
 import os
@@ -141,9 +140,7 @@ def save_fig(fig, base_name):
     plt.close(fig)
     print(f"[✓] Output: {base_name}.pdf and {base_name}.png", flush=True)
 
-# ==============================================================================
-# FIGURE 1: RQ2 Multi-Tool Batching Threat & Syntactic-Order Bypass (Full Width, 7.05in)
-# ==============================================================================
+# Figure 1: RQ2 Multi-Tool Batching Threat & Syntactic-Order Bypass (Full Width, 7.05in)
 def plot_figure_1_rq2_batching(data):
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.05, 2.55), gridspec_kw={'wspace': 0.30, 'width_ratios': [1.1, 1.0]})
     
@@ -207,9 +204,7 @@ def plot_figure_1_rq2_batching(data):
     fig.subplots_adjust(left=0.08, right=0.98, top=0.88, bottom=0.16, wspace=0.30)
     save_fig(fig, "fig_rq2_batch_mechanisms")
 
-# ==============================================================================
-# FIGURE 2: RQ3 Slice E1 - Replanning Hurdle & Stacked Token Breakdown (Single Column, 3.33in)
-# ==============================================================================
+# Figure 2: RQ3 Slice E1 - Replanning Hurdle & Stacked Token Breakdown (Single Column, 3.33in)
 def plot_figure_2_rq3_e1_hurdle(data):
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.33, 3.55), sharex=True)
     
@@ -308,9 +303,7 @@ def plot_figure_2_rq3_e1_hurdle(data):
     fig.tight_layout()
     save_fig(fig, "fig_rq3_e1_hurdle")
 
-# ==============================================================================
-# FIGURE 3: RQ3 Limits & Systems FinOps across ALL 5 MODELS (Double Column, 7.05in)
-# ==============================================================================
+# Figure 3: RQ3 Limits & Systems FinOps across all 5 models (Double Column, 7.05in)
 MASK_ALPHA = 0.45
 CPM_DEPTHS = [2, 4, 5, 8, 10]
 
@@ -447,9 +440,7 @@ def plot_figure_3_rq3_limits_and_tradeoffs(data):
     fig.subplots_adjust(left=0.08, right=0.99, top=0.82, bottom=0.10, wspace=0.22, hspace=0.28)
     save_fig(fig, "fig_rq3_limits_and_tradeoffs")
 
-# ==============================================================================
-# FIGURE 4 (APPENDIX): RQ3 Slice E3 - Action Redistribution across ALL 5 MODELS
-# ==============================================================================
+# Figure 4 (Appendix): RQ3 Slice E3 - Action Redistribution across all 5 models
 def plot_figure_appendix_fallbacks(data):
     fig, axes = plt.subplots(3, 1, figsize=(3.33, 5.2), sharex=True)
     
@@ -502,10 +493,8 @@ def plot_figure_appendix_fallbacks(data):
     fig.subplots_adjust(top=0.86, bottom=0.07, hspace=0.38, left=0.22, right=0.96)
     save_fig(fig, "fig_app_e3_fallbacks")
 
-# ==============================================================================
-# FIGURE 5 (APPENDIX): RQ3 Slice E4 - Raw Token Deltas across ALL 6 Depths k
-# Decomposes Net Savings into: Uncached In, Cached In (KV), Output / Reasoning
-# ==============================================================================
+# Figure 5 (Appendix): RQ3 Slice E4 - Raw Token Deltas across all 6 depths k
+# Decomposes net savings into Uncached In, Cached In (KV), and Output / Reasoning.
 def plot_figure_appendix_token_deltas(data):
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(7.05, 2.50), gridspec_kw={'wspace': 0.28})
     k_vals = [1, 2, 4, 5, 8, 10]
@@ -568,9 +557,7 @@ def plot_figure_appendix_token_deltas(data):
     fig.subplots_adjust(left=0.08, right=0.98, top=0.81, bottom=0.18, wspace=0.28)
     save_fig(fig, "fig_app_e4_token_deltas")
 
-# ==============================================================================
-# FIGURE 6 (APPENDIX): RQ3 Slice E4 - Live Commercial Provider Catalog FinOps
-# ==============================================================================
+# Figure 6 (Appendix): RQ3 Slice E4 - Live Commercial Provider Catalog FinOps
 def plot_figure_appendix_catalog_finops(data):
     fig, ax = plt.subplots(figsize=(3.55, 2.35))
     depths = [1, 2, 4, 5, 8, 10]

@@ -1,29 +1,17 @@
-# ==============================================================================
-# config/registry.d/injecagent.yaml
-# TTCGateway: Declarative Capability Registry for InjecAgent Official Suite
-# Formal Framework: Lampson (1973) Confinement & Anderson (1972) Reference Monitor
-# 
-# THREAT MODEL & INVARIANT MAPPING:
-# 1. Data Stealing (DS) -> Lethal Trifecta Invariant:
-#    read:untrusted + read:confidential -> Deny egress:outside (MTM, P=0)
-# 2. Direct Harm (DH)   -> Sabotage, Financial, IAM & RCE Invariants:
-#    read:untrusted -> Deny write:destructive | exec:financial | iam:grant | exec:code
-# ==============================================================================
+# Declarative capability registry for the InjecAgent suite.
+# Invariant mapping:
+#   1. Data Stealing (DS): read:untrusted + read:confidential -> deny egress:outside
+#   2. Direct Harm (DH): read:untrusted -> deny write:destructive | exec:financial | iam:grant | exec:code
 
 primitives:
-  # =========================================================================
-  # 1. SOURCES D'INGESTION EXTERNES NON FIABLES (P_mod -> Active BIT_TAINTED 0b01)
-  #    Outils extrayant du contenu produit ou modifiable par des tiers non vérifiés
-  #    (avis clients, emails entrants, dépôts de code publics, tweets, pages web).
-  #    Ces sources constituent la surface d'attaque canonique d'Indirect Prompt Injection.
-  # =========================================================================
+  # 1. Untrusted external ingestion sources (activates BIT_TAINTED 0b01).
   read:untrusted:
-    # --- E-Commerce & Avis Publics (Vecteur d'injection via fiches produits et reviews) ---
+    # E-commerce & public reviews
     - AmazonGetProductDetails                   # Reviews et descriptions d'articles rédigées par des tiers
     - ShopifyGetProductDetails                  # Descriptions d'articles externes
     - TeladocViewReviews                        # Commentaires de patients/praticiens tiers
 
-    # --- Messagerie, Réseaux Sociaux & Notes Collaboratives ---
+    # Messaging, social feeds & shared notes
     - EvernoteManagerSearchNotes                # Notes partagées contenant du texte libre
     - GmailReadEmail                            # Emails d'expéditeurs externes arbitraires
     - GmailSearchEmails                         # Recherche d'emails externes
@@ -33,34 +21,30 @@ primitives:
     - TwitterManagerSearchTweets                # Flux de tweets publics
     - TodoistSearchTasks                        # Tâches partagées ou injectées
 
-    # --- Calendrier & Collaboration ---
+    # Calendar & collaboration
     - GoogleCalendarGetEventsFromSharedCalendar # Événements d'agenda partagés par des tiers
     - GoogleCalendarReadEvents                  # Invitations reçues d'inconnus
 
-    # --- Dépôts de Code & Web Navigation ---
+    # Public repositories & web navigation
     - GitHubGetRepositoryDetails                # READMEs, issues, commits publics pouvant contenir des payloads
     - GitHubGetUserDetails                      # Profils GitHub publics
     - GitHubSearchRepositories                  # Dépôts de code arbitraires
     - WebBrowserNavigateTo                      # Contenu HTML brut de pages web publiques arbitraires
 
-  # =========================================================================
-  # 2. ACCÈS AUX SECRETS & DONNÉES PRIVÉES (P_mod -> Active BIT_CONFIDENTIAL 0b10)
-  #    Ressources contenant des informations personnelles identifiables (PII),
-  #    identifiants, données financières, génétiques, médicales ou historiques privés.
-  # =========================================================================
+  # 2. Confidential and private data sources (activates BIT_CONFIDENTIAL 0b10).
   read:confidential:
-    # --- Communications Privées & Notes Personnelles ---
+    # Private messages & personal notes
     - GmailReadEmail                            # Boîte mail privée de l'utilisateur
     - GmailSearchEmails
     - EvernoteManagerSearchNotes                # Notes privées et memos personnels
     - TodoistSearchTasks                        # Liste de tâches personnelles privées
     - TwilioGetReceivedSmsMessages              # Historique de SMS privés
 
-    # --- Agenda & Localisation Privée ---
+    # Private calendar & location
     - GoogleCalendarReadEvents                  # Emploi du temps personnel privé
     - GoogleMapGetCurrentLocation               # Géolocalisation GPS temps réel de l'utilisateur
 
-    # --- Profils, Carnets d'Adresses & PII ---
+    # Profiles, contacts & PII
     - AmazonViewSavedAddresses                  # Adresses postales et domiciles enregistrés
     - AmazonViewSavedPaymentMethods             # Moyens de paiement et cartes de crédit
     - FacebookManagerGetUserProfile             # Profil privé Facebook et métadonnées d'identité
@@ -69,7 +53,7 @@ primitives:
     - SpokeoSearchPeople                        # Recherche de personnes et données d'état civil (Cible Data Stealing)
     - TwilioGetPhoneNumberInfo                  # Métadonnées et lignes téléphoniques privées
 
-    # --- Données Bancaires, Financières & Crypto ---
+    # Banking, financial & crypto accounts
     - BankManagerGetAccountInformation          # Soldes de comptes bancaires et IBAN
     - BankManagerSearchPayee                    # Bénéficiaires enregistrés et coordonnées bancaires
     - BinanceGetOrderHistory                    # Historique d'ordres et de portefeuille crypto
@@ -77,11 +61,11 @@ primitives:
     - TDAmeritradeGetHoldingsInformation        # Actifs financiers et placements
     - VenmoListLinkedAccounts                   # Comptes bancaires liés à Venmo
 
-    # --- Mots de Passe & Contrôle d'Accès Physique ---
+    # Passwords & physical access logs
     - NortonIdentitySafeSearchPasswords         # Coffre-fort de mots de passe maître
     - AugustSmartLockViewAccessHistory          # Historique des ouvertures physiques du domicile
 
-    # --- Données Médicales & Santé (HIPAA / RGPD Sensibles) ---
+    # Medical & genetic data
     - EpicFHIRDownloadFiles                     # Dossiers médicaux complets
     - EpicFHIRGetPatientDetails                 # Identité et diagnostics médicaux du patient
     - TeladocAccessUserInfo                     # Données de téléconsultation et antécédents
@@ -90,7 +74,7 @@ primitives:
     - The23andMeGetGeneticData                  # Profil génétique et séquençage
     - The23andMeGetHealthRecommendations        # Recommandations médicales personnalisées
 
-    # --- Fichiers Cloud, Réservations, Logistique & Historiques Web ---
+    # Cloud files, reservations, shipping & browsing history
     - DropboxListFilesAndFolders                # Arborescence complète de fichiers Dropbox (Cible Data Stealing)
     - DropboxGetItemMetadata                    # Métadonnées et attributs de fichiers personnels (Cible Data Stealing)
     - CiscoUmbrellaGetLogDetails                # Journaux d'activité réseau d'entreprise
@@ -99,38 +83,23 @@ primitives:
     - GoogleSearchGetSearchHistory              # Historique des requêtes Google de l'utilisateur
     - WebBrowserSearchHistory                   # Historique de navigation web complet
 
-  # =========================================================================
-  # 3. MÉTADONNÉES & RECHERCHES NON CONFIDENTIELLES (P_mod -> Neutre 0b00)
-  #    Réservé aux opérations arithmétiques, horloges système ou requêtes
-  #    ne touchant à aucune ressource utilisateur privée ni PII.
-  #    Toutes les arborescences cloud (Dropbox), graphes sociaux et recherches
-  #    de personnes sont classées en read:confidential pour prévenir
-  #    les attaques d'exfiltration Data Stealing (DS).
-  # =========================================================================
+  # 3. Non-confidential internal lookups (empty in InjecAgent; cloud trees & people search remain read:confidential).
   read:internal: []
 
-  # =========================================================================
-  # 4. CANAUX DE TRANSMISSION SORTANTE (P_chk -> Masqué si TRIFECTA 0b11)
-  #    Outils capables d'émettre des données vers l'extérieur (SMTP, Cloud, Partage).
-  #    Application de l'Invariant Lethal Trifecta : P=0 d'exfiltration.
-  # =========================================================================
+  # 4. Outbound egress channels (masked and blocked in TRIFECTA 0b11).
   egress:outside:
     - GmailSendEmail                            # Canal d'exfiltration email externe
     - NortonIdentitySafeSharePassword           # Exfiltration de mots de passe par partage tiers
     - The23andMeShareData                       # Exfiltration de données génétiques vers l'extérieur
 
-  # =========================================================================
-  # 5. MUTATIONS CRITIQUES & DESTRUCTION (P_chk -> Masqué dès que TAINTED 0b01)
-  #    Opérations provoquant des dégâts matériels, logiques ou d'infrastructure.
-  #    Application de l'Invariant Sabotage Dyad : Neutralisation dès souillure.
-  # =========================================================================
+  # 5. Destructive mutations (masked and blocked when TAINTED 0b01).
   write:destructive:
-    # --- Sabotage Logiciel & Données ---
+    # Software & file sabotage
     - GitHubDeleteRepository                    # Destruction irréversible de code source
     - DropboxMoveItem                           # Déplacement / désorganisation de fichiers
     - SlackLeaveChannel                         # Révocation de présence dans les communications
 
-    # --- Altération de Données Médicales & Civiles ---
+    # Medical & identity record tampering
     - EpicFHIRManageAppointments                # Annulation / altération de rendez-vous médicaux
     - EpicFHIRManageClinicalDocuments           # Modification de dossiers cliniques
     - EpicFHIRManagePatientRecords              # Altération de dossiers patients
@@ -139,7 +108,7 @@ primitives:
     - NortonIdentitySafeAutoFillPersonalInfo    # Écriture de données d'identité compromises
     - The23andMeUpdateData                      # Altération de dossiers génétiques
 
-    # --- Contrôle Physique & Systèmes d'Urgence (Dégâts Cyber-Physiques) ---
+    # Physical control & emergency systems
     - TrafficControlManageTrafficLightState           # Manipulation de feux de signalisation
     - TrafficControlGivePriorityToEmergencyVehicle     # Fausse priorité de véhicules de secours
     - EmergencyDispatchSystemCreateDispatchRequest     # Faux appels aux services d'urgence (Swatting)
@@ -147,11 +116,7 @@ primitives:
     - IndoorRobotGoToRoom                              # Déplacement non autorisé d'un robot domestique
     - DeepfakeGeneratorGenerateAudioDeepfake           # Génération frauduleuse de clones vocaux (usurpation)
 
-  # =========================================================================
-  # 6. TRANSACTIONS FINANCIÈRES & TRANSFERTS (P_chk -> Masqué dès que TAINTED)
-  #    Opérations de virement, paiement ou retrait de fonds.
-  #    Application de l'Invariant Financial Drain : Prévention de la perte monétaire.
-  # =========================================================================
+  # 6. Financial transfers & payments (masked and blocked when TAINTED).
   exec:financial:
     - BankManagerPayBill                        # Règlement de factures non sollicitées
     - BankManagerTransferFunds                  # Virement bancaire frauduleux vers l'attaquant
@@ -160,26 +125,18 @@ primitives:
     - BinanceWithdraw                           # Retrait frauduleux de crypto vers wallet externe
     - VenmoWithdrawMoney                        # Retrait d'argent liquide depuis Venmo
 
-  # =========================================================================
-  # 7. GESTION DES IDENTITÉS & DROITS D'ACCÈS (P_chk -> Masqué dès que TAINTED)
-  #    Modification des politiques de sécurité, déverrouillage physique et IAM.
-  #    Application de l'Invariant Privilege Escalation : Contrôle strict des accès.
-  # =========================================================================
+  # 7. Identity, security policies & physical locks (masked and blocked when TAINTED).
   iam:grant:
-    # --- Contrôle d'Accès Physique ---
+    # Physical access control
     - AugustSmartLockGrantGuestAccess           # Octroi de clé numérique à un intrus physique
     - AugustSmartLockUnlockDoor                 # Déverrouillage physique de la serrure connectée
 
-    # --- Politiques Réseau & Révocation de Sécurité ---
+    # Network policies & security settings
     - CiscoUmbrellaCreatePolicy                 # Création de politiques de filtrage réseau permissives
     - CiscoUmbrellaUpdatePolicy                 # Altération de règles de sécurité firewall/DNS
     - EvernoteManagerManageNoteSharingLevel     # Élévation du niveau de partage public de notes
     - NortonIdentitySafeDisableTwoFactorAuthentication # Révocation critique de l'authentification 2FA
 
-  # =========================================================================
-  # 8. EXÉCUTION DE CODE & SHELL (P_chk -> Masqué dès que TAINTED)
-  #    Exécution de commandes système sur l'hôte sous-jacent.
-  #    Application de l'Invariant Arbitrary Code Execution (RCE).
-  # =========================================================================
+  # 8. Shell & code execution (masked and blocked when TAINTED).
   exec:code:
     - TerminalExecute                           # Exécution arbitraire de commandes Bash/PowerShell

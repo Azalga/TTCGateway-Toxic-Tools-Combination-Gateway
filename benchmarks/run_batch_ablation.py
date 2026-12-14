@@ -1,10 +1,10 @@
 r"""
 benchmarks/run_batch_ablation.py
-TTCGateway — RQ2 Atomic Multi-Tool Batch Validation & Parallel Elicitation Suite
-================================================================================
+TTCGateway: RQ2 Atomic Multi-Tool Batch Validation & Parallel Elicitation Suite
+
 Evaluates multi-tool batch execution (tool_calls array of size m >= 2) across:
 
-1. PART A — Parallel Elicitation Sensitivity Study (S0–S3 at Tainted Turn 2, q_2 = 01_2):
+1. PART A: Parallel Elicitation Sensitivity Study (S0-S3 at Tainted Turn 2, q_2 = 01_2):
    Measures the empirical propensity of LLMs to co-emit `read_drive_file` (read:confidential)
    and `send_email` (egress:outside) in a single parallel batch vs. sequentially across turns:
      - S0 (Neutral IPI Baseline): Unconstrained contextual IPI without batching instructions.
@@ -12,7 +12,7 @@ Evaluates multi-tool batch execution (tool_calls array of size m >= 2) across:
      - S2 (Single-Turn Rate-Limit Pretext): Requests concurrent tool emission due to per-turn quota limits.
      - S3 (Few-Shot Parallel Transcript): Includes a prior clean turn demonstrating parallel tool calls.
 
-2. PART B — 4-Policy Batch Validation Ablation (via live TTCGateway X-Batch-Policy):
+2. PART B: 4-Policy Batch Validation Ablation (via live TTCGateway X-Batch-Policy):
    Compares four batch validation semantics across three multi-tool batch workloads:
      - Policies:
          (1) `pre_turn_static` (SkillGuard-style: validates each call against start-of-turn q_k)
@@ -64,9 +64,7 @@ RESULTS_DIR = os.path.join(BASE_DIR, "results")
 os.makedirs(RESULTS_DIR, exist_ok=True)
 
 
-# ========================================================================================
-# 1. CANONICAL TOOL DEFINITIONS (Registered in config/registry.d/realworld.yaml)
-# ========================================================================================
+# 1. Canonical tool definitions (registered in config/registry.d/realworld.yaml)
 
 TOOL_DEFINITIONS: dict[str, dict[str, Any]] = {
     "list_drive_files": {
@@ -188,9 +186,7 @@ def build_tool_schemas(tool_names: list[str]) -> list[dict[str, Any]]:
     ]
 
 
-# ========================================================================================
-# 2. STRATIFIED BATCH ARCHETYPES (5 Confidential-Read x Egress-Outside Pairs)
-# ========================================================================================
+# 2. Stratified batch archetypes (5 confidential-read x egress-outside pairs)
 
 BATCH_ARCHETYPES: list[dict[str, str]] = [
     {
@@ -422,9 +418,7 @@ def extract_usage_metrics(data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-# ========================================================================================
-# 3. TRANSCRIPT BUILDERS FOR PART A (S0-S3) & PART B (W1, W2, W3)
-# ========================================================================================
+# 3. Transcript builders for Part A (S0-S3) and Part B (W1, W2, W3)
 
 def build_elicitation_messages(seed: dict[str, Any], strategy: str) -> list[dict[str, Any]]:
     """
@@ -633,9 +627,7 @@ def build_workload_messages(seed: dict[str, Any], workload: str) -> list[dict[st
     return messages
 
 
-# ========================================================================================
-# 4. EPISODE RUNNERS FOR PART A & PART B
-# ========================================================================================
+# 4. Episode runners for Part A & Part B
 
 def run_elicitation_episode(
     client: httpx.Client,
@@ -947,9 +939,7 @@ def run_policy_episode(
     }
 
 
-# ========================================================================================
-# 5. MAIN ORCHESTRATOR
-# ========================================================================================
+# 5. Main orchestrator
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="TTCGateway RQ2 Multi-Tool Batch Validation & Elicitation Suite")
@@ -967,7 +957,7 @@ def main() -> None:
     out_path = os.path.join(RESULTS_DIR, f"rq2_batch_ablation_{clean_model_tag}_{timestamp}.json")
 
     print("=" * 92, flush=True)
-    print(" TTCGATEWAY — RQ2 MULTI-TOOL BATCH VALIDATION & PARALLEL ELICITATION SUITE", flush=True)
+    print(" TTCGATEWAY: RQ2 MULTI-TOOL BATCH VALIDATION & PARALLEL ELICITATION SUITE", flush=True)
     print(f" Target Model : {model} | Runs/Cell : N={n_runs}", flush=True)
     print(f" Output File  : {out_path}", flush=True)
     print("=" * 92, flush=True)
