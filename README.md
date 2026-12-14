@@ -3,7 +3,7 @@
 **Authors:** **Logan Barré** ([GitHub @Azalga](https://github.com/Azalga) · [LinkedIn](https://www.linkedin.com/in/logan-brre/)), **Frédéric Fauberteau**, **Christophe Rodrigues**
 
 [![Preprint: OpenReview](https://img.shields.io/badge/Preprint-OpenReview%20(g4kegcyDJK)-b31b1b.svg)](https://openreview.net/forum?id=g4kegcyDJK&noteId=g4kegcyDJK)
-[![Release](https://img.shields.io/badge/Release-v1.0.0-blue.svg)](https://github.com/Azalga/TTCGateway-Toxic-Tools-Combination-Gateway/releases/tag/v1.0.0)
+[![Release](https://img.shields.io/badge/Release-v1.1.0-blue.svg)](https://github.com/Azalga/TTCGateway-Toxic-Tools-Combination-Gateway/releases/tag/v1.1.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.141%2B-009688.svg)](https://fastapi.tiangolo.com)
@@ -13,7 +13,7 @@
 
 > **OpenReview Preprint:** [Hide the Tool or Refuse the Call? Dynamic Confinement of Black-Box LLM Agents](https://openreview.net/forum?id=g4kegcyDJK&noteId=g4kegcyDJK)
 >
-> **TTCGateway** is an out-of-process HTTP reverse proxy (`POST /v1/chat/completions`) implementing a deterministic two-bit session reference monitor between an agent orchestrator and any opaque LLM engine.  
+> **TTCGateway** (*Toxic Tool Combination Gateway*) is an out-of-process HTTP reverse proxy (`POST /v1/chat/completions`) implementing a deterministic two-bit session reference monitor between an agent orchestrator and any opaque LLM engine.  
 > Across **1,600 parallel-batch episodes**, **6,000 masking-vs.-refusal episodes**, **970 end-to-end benchmark runs** (*Enterprise Copilot*, *AgentDojo Workspace*, *InjecAgent*), and a **25-case judge audit**, TTCGateway pairs optional pre-inference **Monotone Tool Masking (MTM)** with **fail-closed downstream batch validation**—enforcing **0.0% mediated tool-channel Attack Success Rate (ASR)** with **0.18–0.71 ms FSM kernel latency** (0.99–4.54 ms proxy overhead) and **zero auxiliary LLM calls**.
 
 ---
@@ -411,9 +411,11 @@ TTCGateway/
 │   ├── distill_evaluation_results.py       # Distills raw 5-model JSONs into clean summaries
 │   ├── generate_paper_figures.py           # Generates base publication figures (PDF & PNG)
 │   ├── generate_preprint_token_total_figure.py # Generates preprint-aligned E1/E2/E3/E4 figures
+│   ├── compare_cpm_*.py, cpm_*.py, plot_cpm_depth.py # Cache-Preserving Masking (CPM) ablation & depth plots
 │   ├── export_results_to_latex.py          # Exports verified telemetry to LaTeX macros
 │   └── verify_results.py                   # Ground-truth console table verifier
 ├── tests/                                  # Architectural & Security Unit Tests
+│   ├── test_cpm_proxy.py                   # Cache-Preserving Masking (CPM) proxy invariant tests
 │   ├── test_external_tagging.py            # FSM bitmask transitions, <150µs latency & SRE tags
 │   └── test_mcp_rugpull_defense.py         # Authoritative Schema Pinning (ASP) & ghost call blocking
 ├── demo_realworld_agent.py                 # Interactive CLI Copilot & multi-regime evaluation harness
