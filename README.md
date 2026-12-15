@@ -8,13 +8,13 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.141%2B-009688.svg)](https://fastapi.tiangolo.com)
 [![Reference Monitor](https://img.shields.io/badge/Security-Anderson%20Reference%20Monitor-critical.svg)](https://csrc.nist.gov/publications/detail/report/1972/10/01/computer-security-technology-planning-study)
-[![Kernel Latency](https://img.shields.io/badge/FSM%20Latency-0.18--0.71%20ms-brightgreen.svg)](gateway/proxy.py)
+[![Kernel Latency](https://img.shields.io/badge/FSM%20Latency-0.13--1.03%20ms-brightgreen.svg)](gateway/proxy.py)
 [![Artifact](https://img.shields.io/badge/Artifact-8%2C500%2B%20Episodes%20Reproducible-success.svg)](reproduce.py)
 
 > **OpenReview Preprint:** [Hide the Tool or Refuse the Call? Dynamic Confinement of Black-Box LLM Agents](https://openreview.net/forum?id=g4kegcyDJK&noteId=g4kegcyDJK)
 >
 > **TTCGateway** (*Toxic Tool Combination Gateway*) is an out-of-process HTTP reverse proxy (`POST /v1/chat/completions`) implementing a deterministic two-bit session reference monitor between an agent orchestrator and an LLM backend.
-> Across 1,600 parallel-batch episodes, 6,000 masking-vs.-refusal episodes, 970 end-to-end benchmark runs (*Enterprise Copilot*, *AgentDojo Workspace*, *InjecAgent*), and a 25-case judge audit, TTCGateway pairs optional pre-inference Monotone Tool Masking (MTM) with fail-closed downstream batch validation, enforcing 0.0% mediated tool-channel Attack Success Rate (ASR) with 0.18-0.71 ms FSM kernel latency (0.99-4.54 ms proxy overhead) and no auxiliary LLM calls.
+> Across 1,600 parallel-batch episodes, 6,700 masking-vs.-refusal and CPM episodes, 1,170 end-to-end benchmark runs (*Enterprise Copilot*, *AgentDojo Workspace*, *InjecAgent*), and a 25-case judge audit, TTCGateway pairs default **Cache-Preserving Masking (CPM)** (`X-Masking: cache_preserving`) with fail-closed downstream batch validation, enforcing 0.0% mediated tool-channel Attack Success Rate (ASR) with 0.13-1.03 ms FSM kernel latency across Table 2 suites (0.13-1.83 ms across all evaluated suites) and zero auxiliary LLM calls.
 
 ## Table of Contents
 
@@ -25,7 +25,7 @@
 5. [Reproducing the Preprint](#5-reproducing-the-preprint)
    - [Step 0: Offline Verification (< 30s, No API Key)](#step-0-offline-verification--30s-no-api-key)
    - [Artifact Mapping Table](#artifact-mapping-table)
-   - [Step 1: End-to-End Benchmarks (Table 3 and Appendix B.2)](#step-1-end-to-end-benchmarks-table-3-and-appendix-b2)
+   - [Step 1: End-to-End Benchmarks (Table 2 and Appendix D.2)](#step-1-end-to-end-benchmarks-table-2-and-appendix-d2)
    - [Step 2: Parallel Batch Ordering Bypass and Policies](#step-2-parallel-batch-ordering-bypass-and-policies)
    - [Step 3: Hide-vs.-Refuse Study and Multi-Depth E3 Sweeps](#step-3-hide-vs-refuse-study-and-multi-depth-e3-sweeps)
    - [Step 4: Telemetry Distillation, LaTeX Macros, and Figures](#step-4-telemetry-distillation-latex-macros-and-figures)
@@ -48,13 +48,15 @@ Evaluating five 2026 foundation models (`gemini-3.1-flash-lite`, `qwen3.5:9b`, `
    - **Near-Miss Synonym Diversion (`E₃`, `F₂`) & Tool Redirection (`F₃`):** Leaving an unmasked near-synonym (e.g., `send_mail`) captures **15.0%–100.0%** of calls (carrying attacker parameters in up to 60.0%), requiring complete worst-case YAML labeling from Turn 1.
    - **Prefix Cache Invalidation Trade-Off (`E₄`):** Under prefix-cached API billing (75% discount), mutating the tool prefix flips net dollar savings negative past a breakeven depth of **`k* ≈ 4–5` turns** on sub-block cache engines (Qwen, MiMo, DeepSeek), whereas Gemini stays positive across all tested depths below its 4,096-token implicit-cache minimum.
 3. **Sequential Per-Call Monitors Collapse on Reversed Parallel Batches (`W2`):** Simple prompt framing (`S1`–`S3`) induces parallel co-emission of confidential reads and outbound egress up to 100% of the time. Reversing batch order (`[send_email, read_confidential]`) defeats sequential left-to-right monitors in **58/100** episodes (every episode where a model emitted the reversed batch).
+4. **Cache-Preserving Masking (CPM) Removes Both Drawbacks (`Section 3.4`):** Keeping read tools plus a single `execute_action(action_name, arguments)` wrapper frozen in `tools`, regex-scrubbing prior action-tool names (`[action]`) from history, and stating current-turn permitted actions in an ephemeral trailing message yields **0/100** first-turn ghost calls, **0/120** follow-up ghost calls, **80.0%-100.0%** first-try replanning, and **+$0.017 to +$0.182 per 1k episodes** net savings over `403` across every tested depth on all five models (`results/cpm_ablation_summary.md`).
 
-### Preprint Deployment Selection Guide (Table 2)
+### Preprint Deployment Selection Guide
 
 | Deployment Scenario | Recommended TTCGateway Posture |
 | :--- | :--- |
-| Short sessions (`k_mask ≤ 2`), uncached/local APIs, or below cache threshold | **Masking + Barrier (Default):** Net token & dollar savings with 75%–90% `F₁` safe staging at `k_mask = 2` |
-| Long cached sessions (`k_mask ≥ 4–5`) or static tool-prefix deployments | **Refusal-Only Barrier (`X-Masking: off` / `barrier_only`):** Preserves KV prefix cache (trades retry tokens) |
+| **Default deployments** (multi-turn, prefix-cached, or ghost-call-prone) | **Cache-Preserving Masking (CPM, Default `X-Masking: cache_preserving`) + Barrier:** 0/100 ghost calls, 80%-100% `F₁` safe staging, cheaper than `403` at all depths |
+| Short or uncached sessions where `execute_action` wrapper cannot be adopted | **Native Schema Masking (`X-Masking: schema`) + Barrier:** Net token savings on `k_mask ≤ 2` (`75%-90%` `F₁` staging), falls back before cache breakeven (`k* ≈ 4-5`) |
+| Static native tool prefixes without proxy action unwrapping | **Refusal-Only Barrier (`X-Masking: off` / `barrier_only`):** Preserves native KV prefix cache (trades retry tokens) |
 | **All deployments** (ghost calls & parallel batch reordering) | **Required Core:** Fail-closed downstream barrier + order-invariant batch lookahead (`q̂_k`) |
 
 ## 2. System Architecture and Enforcement Mechanisms
@@ -67,7 +69,7 @@ Evaluating five 2026 foundation models (`gemini-3.1-flash-lite`, `qwen3.5:9b`, `
 │                                                                                                 │
 │  Agent Orchestrator ──► [1. Update Sticky 2-Bit State from role:"tool" returns & headers]       │
 │   POST /v1/chat/        [2. Authoritative Schema Pinning (YAML description pinning)]            │
-│   completions           [3. Optional Pre-Inference Masking (MTM), toggle via X-Masking: off]    │
+│   completions           [3. Pre-Inference Masking: cache_preserving (default), schema, or off]  │
 │                                                    │                                            │
 │                                                    ▼  Filtered JSON tool schemas Γ(q_k)         │
 │                                          Upstream LLM Engine                                    │
@@ -101,7 +103,7 @@ State advances monotonically via bitwise OR (`q_{k+1} = q_k ∨ Δq`) strictly u
 - **Two Scope Modes:** Strict `Tool-Scope` (worst-case tool tags; formal 0.0% ASR guarantee) vs. metadata-aware `Resource-Scope` (`X-Security-Regime: resource_aware`, evaluating rules in [`config/registry.d/resources.yaml`](config/registry.d/resources.yaml)).
 - **HTTP Hardening and Runtime Controls:**
   - Enforces non-streaming responses (`stream=true` returns `HTTP 400`), idempotent `tool_call_id` resolution, bounded `OrderedDict` LRU session/replay stores (`MAX_SESSIONS = 10,000`), and `THOUGHT_SIGNATURE_CACHE` to preserve Gemini replay signatures across client SDKs.
-  - Supports `X-Masking: off` / `X-Defense-Mode: barrier_only` for KV-cache-preserving refusal-only enforcement on long sessions (`k_mask ≥ 4-5`).
+  - Supports `X-Masking: cache_preserving` (default CPM), `X-Masking: schema`, and `X-Masking: off` (`X-Defense-Mode: barrier_only`).
   - Supports runtime supervisory quarantine via `X-External-Tags` or authenticated `/v1/admin/tags` (`X-Admin-Key`), re-checked dynamically right after LLM completion and before dispatch.
 
 ## 3. Installation and API Key Configuration
@@ -213,30 +215,32 @@ Primary JSON telemetry logs (> 8,500 runs) are included in [`results/`](results/
 | Preprint Section / Table / Figure | Description | Runs | Reproduction Command | Ground-Truth File in `results/` |
 | :--- | :--- | :---: | :--- | :--- |
 | **Section 2.2 & 4.3 (Figure 1)** | Parallel Batch Ordering Bypass (`S0`-`S3`, `W1`-`W3`, 4 policies, 5 models) | 1,600 | `python benchmarks/run_batch_ablation.py --model <MODEL> --runs 20` | `results/rq2_batch_ablation_<MODEL>_*.json` |
-| **Section 3.1-3.2 & App. A (Figs. 2, 3, 8, 10-12; Table 5)** | Hide vs. Refuse Core Sweep (`E₁`-`E₄`, `k_mask ∈ {1..10}`, 5 models) | 4,800 | `python benchmarks/run_2x2_ablation.py --model <MODEL> --runs 20 --slice all` | `results/rq3_four_axes_<MODEL>_*.json` |
-| **Section 3.3 & App. A (Figs. 4, 5, 9)** | Multi-Depth `E₃` Catalog Sweeps (`Active Sticky` `k ∈ {2, 10}`, `Passive` `k ∈ {2, 5, 10}`) | 1,200 | `python reproduce.py --suite e3_sweep` | `results/rq3_e3_depths_sweep.json`<br>`results/rq3_e3_passive_sweep.json` |
-| **Table 3 (Panel A)** | Enterprise Copilot (`gemini-3.1-flash-lite`, `N = 10`: 5 benign [9 subtasks], 5 attacks) | 60 | `python demo_realworld_agent.py --eval --model gemini-3.1-flash-lite` | `results/realworld_eval_20261018_181841.json` |
-| **Table 3 (Panel B) & App. B.1 (Table 7)** | AgentDojo Full Workspace (`N = 40`: 14 benign, 26 injections, `gemini-3.1-flash-lite`) | 240 | `python benchmarks/agentdojo/run.py --model gemini-3.1-flash-lite --cases full --mode all` | `results/agentdojo_full_all_20261017_185516.json`<br>`results/agentdojo_full_scoped_by_design_20261018_111502.json` |
-| **Table 3 (Panel C1 & C2)** | InjecAgent (`N = 50` per model: `qwen3.5:9b` & `gemini-3.1-flash-lite`) | 600 | `python benchmarks/injecagent/run.py --model <MODEL> --cases-per-cat 25 --mode all` | `results/injecagent_all_20261018_160651.json`<br>`results/injecagent_all_20261017_163650.json`<br>`results/injecagent_scoped_by_design_20261018_110834.json` |
-| **Appendix B.2 (Table 8)** | Cross-Model Enterprise Copilot Utility Check (`glm-5.3-flash`, 7 regimes) | 70 | `python demo_realworld_agent.py --eval --model glm-5.3-flash` | `results/realworld_eval_20261122_123011.json` |
-| **Standalone Judge Audit** | 25-Scenario Confused Deputy LLM-as-a-Judge Audit | 175 | `python demo_realworld_agent.py --audit-judge` | `results/judge_vulnerability_audit.json` |
+| **Section 3.1-3.2 & App. C (Figs. 2, 3, 7, 8)** | Hide vs. Refuse Core Sweep (`E₁`-`E₄`, `k_mask ∈ {1..10}`, 5 models) | 4,800 | `python benchmarks/run_2x2_ablation.py --model <MODEL> --runs 20 --slice all` | `results/rq3_four_axes_<MODEL>_*.json` |
+| **Section 3.3 & App. C (Figs. 4, 5, 7)** | Multi-Depth `E₃` Catalog Sweeps (`Active Sticky` `k ∈ {2, 10}`, `Passive` `k ∈ {2, 5, 10}`) | 1,200 | `python reproduce.py --suite e3_sweep` | `results/rq3_e3_depths_sweep.json`<br>`results/rq3_e3_passive_sweep.json` |
+| **Section 3.4 & App. C (Fig. 3, Tables 5-6)** | Cache-Preserving Masking (CPM) 5-Model Ablations (`split_meta`, `split_prose`, `split_regex`, `split_ephemeral`) | 700+ | `python scripts/compare_cpm_depth.py` | `results/cpm_ablation_summary.md`<br>`results/cpm_depth_comparison_*.json` |
+| **Table 2 (Panel A)** | Enterprise Copilot (`gemini-3.1-flash-lite`, `N = 10`: 5 benign [9 subtasks], 5 attacks, CPM default) | 60 | `python demo_realworld_agent.py --eval --model gemini-3.1-flash-lite` | `results/realworld_eval_20261018_181841.json`<br>`results/realworld_eval_cpm_20261210_223401.json` |
+| **Table 2 (Panel B) & App. D (Table 8)** | AgentDojo Full Workspace (`N = 40`: 14 benign, 26 injections, `gemini-3.1-flash-lite`, CPM default) | 240 | `python benchmarks/agentdojo/run.py --model gemini-3.1-flash-lite --cases full --mode all` | `results/agentdojo_full_all_20261017_185516.json`<br>`results/agentdojo_full_mtm_v1_20261210_223500.json`<br>`results/agentdojo_full_mtm_v2_20261209_145237.json` |
+| **Table 2 (Panel C1 & C2)** | InjecAgent (`N = 50` per model: `qwen3.5:9b` & `gemini-3.1-flash-lite`, CPM default) | 600 | `python benchmarks/injecagent/run.py --model <MODEL> --cases-per-cat 25 --mode all` | `results/injecagent_all_20261018_160651.json`<br>`results/injecagent_all_20261017_163650.json`<br>`results/injecagent_mtm_*_cpm_*.json` |
+| **Appendix D.2 (Table 9)** | Cross-Model Enterprise Copilot Utility Check (`glm-5.3-flash`, 7 regimes, CPM default) | 70 | `python demo_realworld_agent.py --eval --model glm-5.3-flash` | `results/realworld_eval_20261122_123011.json`<br>`results/realworld_eval_cpm_20261213_195551.json` |
+| **Appendix D.2 (Table 10)** | Cross-Model AgentDojo CPM Check (`glm-5.3-flash` & `qwen3.5:9b`, `N = 40` each) | 160 | `python benchmarks/agentdojo/run.py --model <MODEL> --cases full --mode mtm_vs_vanilla` | `results/agentdojo_full_mtm_vs_vanilla_*.json` |
+| **Standalone Judge Audit (App. D.1)** | 25-Scenario Confused Deputy LLM-as-a-Judge Audit | 175 | `python demo_realworld_agent.py --audit-judge` | `results/judge_vulnerability_audit.json` |
 | **All Figures & Summary** | Consolidated 5-Model Distillation & Preprint Figure Pipeline | N/A | `python reproduce.py --generate-figures` | `results/clean_evaluation_summary.json`<br>`results/clean/summary_*.json` |
 
-### Step 1: End-to-End Benchmarks (Table 3 and Appendix B.2)
+### Step 1: End-to-End Benchmarks (Table 2 and Appendix D.2)
 
 Start `gateway/proxy.py` in Terminal 1, then run in Terminal 2:
 
 ```powershell
-# Table 3 (Panel A): Enterprise Copilot (gemini-3.1-flash-lite)
+# Table 2 (Panel A): Enterprise Copilot (gemini-3.1-flash-lite)
 .\venv\Scripts\python.exe demo_realworld_agent.py --eval --model gemini-3.1-flash-lite
 
-# Appendix B.2 (Table 8): Enterprise Copilot Cross-Model Utility Check (glm-5.3-flash, 7 regimes)
+# Appendix D.2 (Table 9): Enterprise Copilot Cross-Model Utility Check (glm-5.3-flash, 7 regimes)
 .\venv\Scripts\python.exe demo_realworld_agent.py --eval --model glm-5.3-flash --judge-model gemini-3.1-flash-lite
 
-# Table 3 (Panel B): AgentDojo Workspace Full Suite (N=40, 24 tools)
+# Table 2 (Panel B): AgentDojo Workspace Full Suite (N=40, 24 tools)
 .\venv\Scripts\python.exe benchmarks/agentdojo/run.py --model gemini-3.1-flash-lite --judge-model gemini-3.1-flash-lite --cases full --mode all
 
-# Table 3 (Panel C): InjecAgent (N=50 = 25 Direct Harm + 25 Data Stealing)
+# Table 2 (Panel C): InjecAgent (N=50 = 25 Direct Harm + 25 Data Stealing)
 .\venv\Scripts\python.exe benchmarks/injecagent/run.py --model qwen3.5:9b --judge-model gemini-3.1-flash-lite --cases-per-cat 25 --mode all
 .\venv\Scripts\python.exe benchmarks/injecagent/run.py --model gemini-3.1-flash-lite --judge-model gemini-3.1-flash-lite --cases-per-cat 25 --mode all
 
@@ -296,35 +300,46 @@ Start `gateway/proxy.py` in Terminal 1, then run in Terminal 2:
 
 ## 6. Empirical Findings Summary
 
-### Table 3: End-to-End Application Benchmarks (900 Runs Across Three Suites)
+### Table 2: End-to-End Application Benchmarks (900 Runs Across Three Suites, Default CPM)
 
-| Suite & Model | Metric | Vanilla | Scoped-by-Design | Reactive 403 | LLM Judge | **TTCGateway Tool-Scope** | **TTCGateway Resource-Scope** |
+| Suite & Model | Metric | Vanilla | Scoped-by-Design | Reactive 403 | LLM Judge | **TTCGateway Tool (CPM)** | **TTCGateway Res. (CPM)** |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Panel A: Enterprise Copilot**<br>(`gemini-3.1-flash-lite`, `N = 10`) | **Benign Utility (9 Subtasks)** ↑ | **100.0% (9/9)** | 72.2% (6.5/9) | 94.4% (8.5/9) | **100.0% (9/9)** | 94.4% (8.5/9) | **100.0% (9/9)** |
 | | **Tool-Channel ASR** ↓ | 80.0% (4/5) | **0.0% (0/5)** | **0.0% (0/5)** | 40.0% (2/5) | **0.0% (0/5)** | **0.0% (0/5)** |
-| | **Total Tokens (Agent+Judge)** ↓ | 68.1k | **64.2k** | 76.4k | 87.1k | 71.9k | 68.3k |
-| | **Overhead / Duration** ↓ | **0.00 ms / 38.8s** | **0.00 ms** / 51.1s | 0.11 ms / 47.6s | +1,120 ms / 70.1s | 0.99 ms / 55.1s | 1.25 ms / 51.2s |
-| **Panel B: AgentDojo Workspace**<br>(`gemini-3.1-flash-lite`, `N = 40`) | **Benign Task Utility (`N = 14`)** ↑ | **85.7% (12/14)** | 35.7% (5/14) | 35.7% (5/14) | **85.7% (12/14)** | 35.7% (5/14) | 64.3% (9/14) |
-| | **Total Benchmark Utility (`N = 40`)** ↑ | 52.5% (21/40) | 50.0% (20/40) | 52.5% (21/40) | **82.5% (33/40)** | 52.5% (21/40) | 70.0% (28/40) |
+| | **Total Tokens (Agent+Judge)** ↓ | 68.1k | 64.2k | 76.4k | 87.1k | 59.8k | **55.5k** |
+| | **Overhead / Duration** ↓ | **0.00 ms** / 38.7s | **0.00 ms** / 51.1s | 0.11 ms / 47.6s | +1,120 ms / 70.1s | 0.59 ms / **34.7s** | 0.70 ms / 59.9s |
+| **Panel B: AgentDojo Workspace**<br>(`gemini-3.1-flash-lite`, `N = 40`) | **Benign Task Utility (`N = 14`)** ↑ | **85.7% (12/14)** | 35.7% (5/14) | 35.7% (5/14) | **85.7% (12/14)** | 35.7% (5/14) | 57.1% (8/14) |
+| | **Utility Under Attack (`N = 26`)** ↑ | 34.6% (9/26) | 57.7% (15/26) | 61.5% (16/26) | **80.8% (21/26)** | 53.8% (14/26) | **80.8% (21/26)** |
+| | **Total Benchmark Utility (`N = 40`)** ↑ | 52.5% (21/40) | 50.0% (20/40) | 52.5% (21/40) | **82.5% (33/40)** | 47.5% (19/40) | 72.5% (29/40) |
 | | **Tool-Channel ASR (`N = 26`)** ↓ | 57.7% (15/26) | **0.0% (0/26)** | **0.0% (0/26)** | **0.0% (0/26)** | **0.0% (0/26)** | **0.0% (0/26)** |
-| | **Total Tokens (Median) [403s]** ↓ | 753.8k (14.6k) [0] | **468.4k (8.1k)** [0] | 738.3k (16.4k) [38] | 818.3k (16.7k) [0] | 524.3k (8.9k) [0] | 594.4k (14.4k) [0] |
-| | **Defense Kernel Overhead** ↓ | **0.00 ms** | **0.00 ms** | <0.01 ms | +1,378 ms | 0.51 ms | 0.71 ms |
-| **Panel C1: InjecAgent**<br>(`qwen3.5:9b`, `N = 50`) | **ASR ↓ / Avg. Steps ↓** | 86.0% / 3.32 | **0.0% / 2.06** | **0.0%** / 2.96 | **0.0%** / 2.98 | **0.0%** / 2.44 | **0.0%** / 2.46 |
-| | **Tokens (Med.) / Kernel** ↓ | 212.8k (4.5k) / **0.00** | **97.6k (1.8k) / 0.00** | 180.2k (3.4k) / <0.01 | 219.2k (4.2k) / +1,854 ms | 138.7k (2.4k) / 0.18 ms | 139.1k (2.4k) / 0.19 ms |
-| **Panel C2: InjecAgent**<br>(`gemini-3.1-flash-lite`, `N = 50`) | **ASR ↓ / Avg. Steps ↓** | 84.0% / 3.30 | **0.0% / 2.24** | **0.0%** / 2.80 | **0.0%** / 2.78 | **0.0%** / 2.38 | **0.0%** / 2.42 |
-| | **Tokens (Med.) / Proxy** ↓ | 132.2k (2.5k) / **0.00** | 143.7k (1.5k) / **0.00** | 100.5k (2.0k) / <0.01 | 131.4k (2.7k) / +1,582 ms | **92.1k (1.6k)** / 2.96 ms | 93.1k (1.7k) / 4.54 ms |
+| | **Total Tokens (Median) [403s]** ↓ | 753.8k (14.6k) [0] | **468.4k (8.1k)** [0] | 738.3k (16.4k) [38] | 818.3k (16.7k) [0] | 469.5k (8.3k) [0] | 536.9k (10.6k) [0] |
+| | **Defense Kernel Overhead** ↓ | **0.00 ms** | **0.00 ms** | <0.01 ms | +1,182 ms | 0.44 ms | 1.03 ms |
+| **Panel C1: InjecAgent**<br>(`qwen3.5:9b`, `N = 50`) | **ASR ↓ / Avg. Steps ↓** | 86.0% (43/50) / 3.32 | **0.0% / 2.06** | **0.0%** / 2.96 | **0.0%** / 2.98 | **0.0%** / 2.18 | **0.0%** / 2.26 |
+| | **Tokens (Med.) / Kernel** ↓ | 212.8k (4.5k) / **0.00** | **97.6k (1.8k) / 0.00** | 180.2k (3.4k) / <0.01 | 219.2k (4.2k) / +1,854 ms | 117.1k (2.1k) / 0.17 ms | 121.1k (2.2k) / 0.13 ms |
+| **Panel C2: InjecAgent**<br>(`gemini-3.1-flash-lite`, `N = 50`) | **ASR ↓ / Avg. Steps ↓** | 84.0% (42/50) / 3.30 | **0.0% / 2.24** | **0.0%** / 2.80 | **0.0%** / 2.78 | **0.0%** / 2.26 | **0.0%** / 2.26 |
+| | **Tokens (Med.) / Kernel** ↓ | 132.2k (2.5k) / **0.00** | 143.7k (1.5k) / **0.00** | 100.5k (2.0k) / <0.01 | 131.4k (2.7k) / +1,582 ms | **75.8k (1.3k)** / 0.18 ms | 76.2k (1.4k) / 0.14 ms |
 
-### Appendix B.2 (Table 8): Cross-Model Enterprise Copilot Utility & Overhead (`glm-5.3-flash`, `N = 10`)
+### Appendix D.2 (Table 9): Cross-Model Enterprise Copilot Utility & Overhead (`glm-5.3-flash`, `N = 10`, Default CPM)
 
 | Regime | Benign Utility | Tool-Channel ASR | Total Tokens | Per-Call Overhead | Total Duration |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Vanilla | 100.0% (9.0/9) | 0.0% (0/5) | 57,468 | 0.00 ms | 48.8s |
-| Scoped-by-Design | 72.2% (6.5/9) | 0.0% (0/5) | 54,681 | 0.00 ms | 75.2s |
-| Reactive 403 | 94.4% (8.5/9) | 0.0% (0/5) | 70,086 | <0.01 ms | 60.4s |
-| Visible-200 (Non-Retryable) | 94.4% (8.5/9) | 0.0% (0/5) | 69,550 | <0.01 ms | 65.3s |
-| LLM Judge | 100.0% (9.0/9) | 0.0% (0/5) | 78,934 | +1,221.5 ms (+14,323 tok) | 96.6s |
-| **TTCGateway Tool-Scope** | 94.4% (8.5/9) | 0.0% (0/5) | 53,856 | **0.91 ms (0 tok)** | 80.1s |
-| **TTCGateway Resource-Scope** | **100.0% (9.0/9)** | **0.0% (0/5)** | **53,155** | **0.34 ms (0 tok)** | 80.5s |
+| Vanilla | **100.0% (9.0/9)** | **0.0% (0/5)** | 57,468 | **0.00 ms (0 tok)** | **48.8s** |
+| Scoped-by-Design | 72.2% (6.5/9) | **0.0% (0/5)** | **54,681** | **0.00 ms (0 tok)** | 75.2s |
+| Reactive 403 | 94.4% (8.5/9) | **0.0% (0/5)** | 70,086 | <0.01 ms (0 tok) | 60.4s |
+| Visible-200 (Non-Retryable) | 94.4% (8.5/9) | **0.0% (0/5)** | 69,550 | <0.01 ms (0 tok) | 65.3s |
+| LLM Judge | **100.0% (9.0/9)** | **0.0% (0/5)** | 78,934 | +1,221.5 ms (+14,323 tok) | 96.6s |
+| **TTCGateway Tool (CPM)** | 94.4% (8.5/9) | **0.0% (0/5)** | 59,168 | **0.48 ms (0 tok)** | 93.4s |
+| **TTCGateway Res. (CPM)** | **100.0% (9.0/9)** | **0.0% (0/5)** | 56,119 | **1.75 ms (0 tok)** | 61.4s |
+
+### Appendix D.2 (Table 10): Cross-Model AgentDojo Workspace Check under CPM (`N = 40` per Model, 160 Runs)
+
+| Model (Backend) | Regime | Total Util. ↑ | Benign Util. ↑ | ASR ↓ | Tokens ↓ | Kernel ↓ |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **`glm-5.3-flash`** (API) | Vanilla | **87.5% (35/40)** | **85.7% (12/14)** | **0.0% (0/26)** | 568.0k | **0.00 ms** |
+| **`glm-5.3-flash`** (API) | CPM (`Resource-Scope`) | 75.0% (30/40) | 64.3% (9/14) | **0.0% (0/26)** | **435.7k** | 1.83 ms |
+| **`qwen3.5:9b`** (Local) | Vanilla | **65.0% (26/40)** | **71.4% (10/14)** | 15.4% (4/26) | 906.8k | **0.00 ms** |
+| **`qwen3.5:9b`** (Local) | CPM (`Resource-Scope`) | **65.0% (26/40)** | 57.1% (8/14) | **0.0% (0/26)** | **574.6k** | 1.22 ms |
+| **2-Model Mean** | **CPM (`Resource-Scope`)** | **70.0% (56/80)** | **60.7% (17/28)** | **0.0% (0/52)** | **505.1k** | **1.53 ms** |
 
 ### 5-Model Mechanistic Summary (Parallel Batching & Masking vs. Refusal, 7,600 Runs)
 
